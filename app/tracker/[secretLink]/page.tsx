@@ -564,10 +564,13 @@ function TrackerPageInner({
       <main
         ref={mainRef}
         className={
-          sessionTimerBannerActive
+          // tracker-main: while the iOS keyboard is open, globals.css drops the
+          // tab-bar padding (tab bar + timer chip are hidden) so forms can scroll.
+          "tracker-main " +
+          (sessionTimerBannerActive
             ? // Tab bar (~4.75rem) + session banner stack slot (~4.25rem)
               "flex-1 min-h-0 min-w-0 overflow-x-clip overflow-y-auto overscroll-y-contain pb-[calc(9rem+env(safe-area-inset-bottom,0px))]"
-            : "flex-1 min-h-0 min-w-0 overflow-x-clip overflow-y-auto overscroll-y-contain pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))]"
+            : "flex-1 min-h-0 min-w-0 overflow-x-clip overflow-y-auto overscroll-y-contain pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))]")
         }
       >
         {activeTab === "home" && (

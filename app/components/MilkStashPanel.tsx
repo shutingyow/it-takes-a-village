@@ -66,7 +66,7 @@ export function MilkStashPanel({
   const bagCount = available?.length ?? 0;
 
   return (
-    <div className="px-4 pb-8 space-y-8">
+    <div className="px-4 pb-12 space-y-8">
       <h1 className="text-xl font-semibold text-foreground pt-1">
         {t("milkStashTitle")}
       </h1>

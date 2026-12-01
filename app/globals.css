@@ -162,9 +162,19 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Extra bottom space while the soft keyboard is open (set by NativeAppShell). */
-body {
-  padding-bottom: var(--keyboard-inset, 0px);
+/*
+ * Keyboard: Capacitor Keyboard resize is "native" (WebView shrinks), so no body
+ * padding — that double-counted and let the document scroll, leaving a gap.
+ * NativeAppShell sets html[data-keyboard-open] while the keyboard is up; we hide
+ * the tab bar / timer chip and drop their scroll padding so forms stay reachable.
+ */
+html[data-keyboard-open] .app-tab-bar,
+html[data-keyboard-open] .session-timer-banner {
+  display: none;
+}
+
+html[data-keyboard-open] .tracker-main {
+  padding-bottom: 1.5rem;
 }
 
 /* Native shell: less “browser document”, more app surface. */

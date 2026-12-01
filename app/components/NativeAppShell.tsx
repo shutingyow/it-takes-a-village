@@ -110,11 +110,13 @@ export function NativeAppShell({ children }: { children: ReactNode }) {
               "--keyboard-inset",
               `${Math.max(0, info.keyboardHeight)}px`
             );
+            document.documentElement.setAttribute("data-keyboard-open", "");
             scrollFocusedIntoView();
           }
         );
         const hideHandle = await Keyboard.addListener("keyboardWillHide", () => {
           document.documentElement.style.setProperty("--keyboard-inset", "0px");
+          document.documentElement.removeAttribute("data-keyboard-open");
         });
         removeKeyboardShow = () => {
           void showHandle.remove();
@@ -155,6 +157,7 @@ export function NativeAppShell({ children }: { children: ReactNode }) {
       removeKeyboardShow?.();
       removeKeyboardHide?.();
       document.documentElement.style.setProperty("--keyboard-inset", "0px");
+      document.documentElement.removeAttribute("data-keyboard-open");
       document.removeEventListener("focusin", onFocusIn);
       document.removeEventListener("click", onClickCapture, true);
     };
