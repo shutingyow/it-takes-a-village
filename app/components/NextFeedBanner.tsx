@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import {
   cn,
@@ -17,6 +17,10 @@ import {
   isLateFeed,
   resolveNightFeedSettings,
 } from "@/convex/lib/feedSchedule";
+import {
+  clearFeedTimer,
+  feedTimerStorageKey,
+} from "@/app/lib/feedTimer";
 import {
   dismissLateFeedAck,
   isLateFeedAckDismissed,
@@ -53,9 +57,27 @@ export function NextFeedBanner({ secretLink, selectedCaregiver }: NextFeedBanner
     secretLink,
     actingCaregiverName: selectedCaregiver,
   });
+  const cancelFeedSession = useMutation(api.feedSessions.cancelActive);
   const feed = dueStatus?.items.find((item) => item.type === "feed");
   const lastFeed = recentFeeds?.[0] ?? null;
   const previousFeed = recentFeeds?.[1] ?? null;
+
+  const handleCancelFeedTimer = async () => {
+    if (!window.confirm(t("feedCancelTimerConfirm"))) return;
+    try {
+      await cancelFeedSession({
+        secretLink,
+        actingCaregiverName: selectedCaregiver,
+      });
+      // Drop our own local timer too, or it would keep showing here.
+      if (activeFeed?.caregiverName === selectedCaregiver) {
+        clearFeedTimer(feedTimerStorageKey(secretLink));
+      }
+    } catch (error) {
+      console.error("Failed to cancel feed timer:", error);
+      alert(t("updateFailed"));
+    }
+  };
 
   if (dueStatus === undefined) {
     return (
@@ -189,6 +211,16 @@ export function NextFeedBanner({ secretLink, selectedCaregiver }: NextFeedBanner
               </span>
             )}
           </p>
+
+          {feedOngoing && (
+            <button
+              type="button"
+              onClick={() => void handleCancelFeedTimer()}
+              className="mt-2 min-h-11 -ml-1 px-1 text-xs font-bold uppercase tracking-wide text-[#9b2c2c] touch-manipulation"
+            >
+              {t("feedCancelTimer")}
+            </button>
+          )}
 
           {showOverdueStyle && (
             <p className="mt-1.5 text-xs font-medium text-[#8a1c12]/90">

@@ -7,6 +7,7 @@ import {
   verifyCaregiver,
 } from "./lib/caregivers";
 import { isMilkFeed } from "./lib/feeds";
+import { endFeedSession } from "./lib/feedSession";
 import {
   assertNonNegative,
   assertNotFarFuture,
@@ -145,10 +146,10 @@ export const create = mutation({
       notes: args.notes,
       photoIds: args.photoIds,
     });
-    if (tracker.activeFeedSession) {
-      await ctx.db.patch(tracker._id, { activeFeedSession: undefined });
-    }
-    if (isMilkFeed(args.type)) {
+    // Any logged feed ends the shared live timer. Push even for solids so the
+    // "Feed ongoing" Live Activity flips back to "Last feed" on every device.
+    const hadLiveSession = await endFeedSession(ctx, tracker);
+    if (isMilkFeed(args.type) || hadLiveSession) {
       await scheduleFeedPush(ctx, tracker._id);
     }
     return id;

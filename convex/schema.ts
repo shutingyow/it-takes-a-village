@@ -129,6 +129,11 @@ export default defineSchema({
         updatedAt: v.number(),
       })
     ),
+    /**
+     * startedAt of the last feed session that was cancelled / saved / expired.
+     * A device still holding that old local timer must not recreate it.
+     */
+    lastClearedFeedStartedAt: v.optional(v.number()),
     createdAt: v.number(),
   })
     .index("by_secret", ["secretLink"])

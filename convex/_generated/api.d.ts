@@ -31,6 +31,7 @@ import type * as lib_clockSchedule from "../lib/clockSchedule.js";
 import type * as lib_dayBounds from "../lib/dayBounds.js";
 import type * as lib_entryValidation from "../lib/entryValidation.js";
 import type * as lib_feedSchedule from "../lib/feedSchedule.js";
+import type * as lib_feedSession from "../lib/feedSession.js";
 import type * as lib_feeds from "../lib/feeds.js";
 import type * as lib_pumpSchedule from "../lib/pumpSchedule.js";
 import type * as lib_storageCleanup from "../lib/storageCleanup.js";
@@ -77,6 +78,7 @@ declare const fullApi: ApiFromModules<{
   "lib/dayBounds": typeof lib_dayBounds;
   "lib/entryValidation": typeof lib_entryValidation;
   "lib/feedSchedule": typeof lib_feedSchedule;
+  "lib/feedSession": typeof lib_feedSession;
   "lib/feeds": typeof lib_feeds;
   "lib/pumpSchedule": typeof lib_pumpSchedule;
   "lib/storageCleanup": typeof lib_storageCleanup;

@@ -4,13 +4,21 @@ import { useEffect, useRef } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import {
+  clearFeedTimer,
+  feedTimerStorageKey,
   getActiveFeedTimer,
   isFeedTimerRecording,
 } from "@/app/lib/feedTimer";
 
+/** Keep the server session fresh so a live timer never looks orphaned. */
+const HEARTBEAT_MS = 5 * 60_000;
+
 /**
  * Keeps Convex `activeFeedSession` in sync with this device's feed timer so
  * other caregivers' lock-screen timers / banners show "Feed ongoing".
+ *
+ * If the server says this timer was already cancelled or saved elsewhere, the
+ * local timer is dropped instead of re-creating the session.
  */
 export function useSyncActiveFeedSession(
   secretLink: string,
@@ -28,24 +36,39 @@ export function useSyncActiveFeedSession(
       const timer = getActiveFeedTimer(secretLink);
       if (recording && timer?.feedStartedAt != null) {
         wasRecording.current = true;
+        const startedAt = timer.feedStartedAt;
         void setActive({
           secretLink,
           actingCaregiverName,
-          startedAt: timer.feedStartedAt,
+          startedAt,
           status: timer.status === "paused" ? "paused" : "running",
-        });
+        })
+          .then((result) => {
+            if (result !== "cancelled") return;
+            // Only drop the timer we just reported (not a newer one).
+            const current = getActiveFeedTimer(secretLink);
+            if (current?.feedStartedAt === startedAt) {
+              wasRecording.current = false;
+              clearFeedTimer(feedTimerStorageKey(secretLink));
+            }
+          })
+          .catch(() => {
+            // Offline — next focus / heartbeat retries.
+          });
         return;
       }
       if (wasRecording.current) {
         wasRecording.current = false;
-        void clearActive({ secretLink, actingCaregiverName });
+        void clearActive({ secretLink, actingCaregiverName }).catch(() => {});
       }
     };
 
     sync();
+    const heartbeat = window.setInterval(sync, HEARTBEAT_MS);
     window.addEventListener("feedTimerChanged", sync);
     window.addEventListener("focus", sync);
     return () => {
+      window.clearInterval(heartbeat);
       window.removeEventListener("feedTimerChanged", sync);
       window.removeEventListener("focus", sync);
     };

@@ -160,6 +160,13 @@ export function FeedModal({
   const createFeed = useMutation(api.feedEntries.create);
   const updateFeed = useMutation(api.feedEntries.update);
   const markStashUsed = useMutation(api.milkStash.markUsed);
+  const cancelFeedSession = useMutation(api.feedSessions.cancelActive);
+  const activeFeedSession = useQuery(
+    api.feedSessions.getActive,
+    selectedCaregiver && !editEntry
+      ? { secretLink, actingCaregiverName: selectedCaregiver }
+      : "skip"
+  );
   const tracker = useQuery(api.trackers.getBySecret, { secretLink });
   const stashBags = useQuery(
     api.milkStash.listAvailable,
@@ -321,6 +328,23 @@ export function FeedModal({
     saveFeedTimer(timerKey, next);
     setLiveTimer(next);
     setLiveNow(resumeAt);
+  };
+
+  /** Cancel without logging: drop the local timer and the shared session. */
+  const handleCancelFeedTimer = async () => {
+    if (!window.confirm(t("feedCancelTimerConfirm"))) return;
+    try {
+      await cancelFeedSession({
+        secretLink,
+        actingCaregiverName: selectedCaregiver,
+      });
+      clearFeedTimer(feedTimerStorageKey(secretLink));
+      void hapticSuccess();
+      onClose();
+    } catch (error) {
+      console.error("Failed to cancel feed timer:", error);
+      alert(t("updateFailed"));
+    }
   };
 
   const handleEndLiveFeed = () => {
@@ -611,6 +635,14 @@ export function FeedModal({
       >
         {t("endFeedNowButton")}
       </button>
+
+      <button
+        type="button"
+        onClick={() => void handleCancelFeedTimer()}
+        className="w-full min-h-11 text-sm font-semibold text-terracotta touch-manipulation"
+      >
+        {t("feedCancelTimer")}
+      </button>
     </>
   );
 
@@ -651,6 +683,24 @@ export function FeedModal({
                 {t("feedModePast")}
               </button>
             </div>
+
+            {activeFeedSession &&
+              activeFeedSession.caregiverName !== selectedCaregiver && (
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-[#faf6f2] px-3 py-2">
+                  <p className="text-sm text-foreground leading-snug min-w-0">
+                    {t("feedCancelTimerOther", {
+                      name: activeFeedSession.caregiverName,
+                    })}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void handleCancelFeedTimer()}
+                    className="min-h-11 px-2 text-sm font-semibold text-terracotta touch-manipulation shrink-0"
+                  >
+                    {t("feedCancelTimer")}
+                  </button>
+                </div>
+              )}
 
             <div className="text-center py-2">
               <p className="text-sm text-muted leading-snug">

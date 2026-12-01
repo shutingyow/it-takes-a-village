@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { query } from "./_generated/server";
 import { verifyCaregiver } from "./lib/caregivers";
+import { liveFeedSession } from "./lib/feedSession";
 import {
   clampFeedAtForSkew,
   computeFeedDueAt,
@@ -226,7 +227,7 @@ export const getDueStatus = query({
     let effectiveFeedIntervalHours = feedIntervalHours;
     let usingNightInterval = false;
 
-    const activeFeed = tracker.activeFeedSession;
+    const activeFeed = liveFeedSession(tracker.activeFeedSession, args.now);
     if (activeFeed) {
       // Live feed timer replaces next-feed due until the session ends.
       items.push({

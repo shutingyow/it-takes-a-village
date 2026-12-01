@@ -1,10 +1,17 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { internalMutation, mutation, query } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { verifyCaregiver } from "./lib/caregivers";
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { isMilkFeed } from "./lib/feeds";
+import {
+  FEED_SESSION_HEARTBEAT_MS,
+  FEED_SESSION_STALE_MS,
+  endFeedSession,
+  isFeedSessionStale,
+  liveFeedSession,
+} from "./lib/feedSession";
 
 async function scheduleFeedLiveRestore(
   ctx: MutationCtx,
@@ -44,32 +51,46 @@ async function scheduleFeedOngoingPush(
   });
 }
 
-/** Active live feed timer for the village, if any. */
+const sessionValidator = v.object({
+  caregiverName: v.string(),
+  startedAt: v.number(),
+  status: v.union(v.literal("running"), v.literal("paused")),
+  updatedAt: v.number(),
+});
+
+/** Check again just after a session could go stale, in case nobody heartbeats. */
+async function scheduleStaleCheck(ctx: MutationCtx, trackerId: Id<"trackers">) {
+  await ctx.scheduler.runAfter(
+    FEED_SESSION_STALE_MS + 60_000,
+    internal.feedSessions.expireIfStale,
+    { trackerId }
+  );
+}
+
+/** Active live feed timer for the village, if any (orphaned timers are hidden). */
 export const getActive = query({
   args: {
     secretLink: v.string(),
     actingCaregiverName: v.string(),
   },
-  returns: v.union(
-    v.null(),
-    v.object({
-      caregiverName: v.string(),
-      startedAt: v.number(),
-      status: v.union(v.literal("running"), v.literal("paused")),
-      updatedAt: v.number(),
-    })
-  ),
+  returns: v.union(v.null(), sessionValidator),
   handler: async (ctx, args) => {
     const { tracker } = await verifyCaregiver(
       ctx,
       args.secretLink,
       args.actingCaregiverName
     );
-    return tracker.activeFeedSession ?? null;
+    return liveFeedSession(tracker.activeFeedSession, Date.now());
   },
 });
 
-/** Start or refresh the shared live feed timer. */
+/**
+ * Start or refresh the shared live feed timer.
+ * - "ok": session is (still) this caregiver's
+ * - "busy": another caregiver has a live timer; theirs is kept
+ * - "cancelled": this timer was already cancelled/saved elsewhere; the
+ *   device should drop its local timer
+ */
 export const setActive = mutation({
   args: {
     secretLink: v.string(),
@@ -77,7 +98,11 @@ export const setActive = mutation({
     startedAt: v.number(),
     status: v.union(v.literal("running"), v.literal("paused")),
   },
-  returns: v.null(),
+  returns: v.union(
+    v.literal("ok"),
+    v.literal("busy"),
+    v.literal("cancelled")
+  ),
   handler: async (ctx, args) => {
     const { tracker } = await verifyCaregiver(
       ctx,
@@ -85,41 +110,54 @@ export const setActive = mutation({
       args.actingCaregiverName
     );
     const caregiverName = args.actingCaregiverName.trim();
-    const existing = tracker.activeFeedSession;
+    const now = Date.now();
+    const existing = liveFeedSession(tracker.activeFeedSession, now);
+
     // Another caregiver already timing — don't steal the session.
-    if (
+    if (existing && existing.caregiverName !== caregiverName) {
+      return "busy";
+    }
+    if (tracker.lastClearedFeedStartedAt === args.startedAt) {
+      return "cancelled";
+    }
+
+    const unchanged =
       existing &&
-      existing.caregiverName !== caregiverName &&
-      Date.now() - existing.updatedAt < 6 * 60 * 60_000
-    ) {
-      return null;
+      existing.startedAt === args.startedAt &&
+      existing.status === args.status;
+    if (unchanged) {
+      // Heartbeat so a timer that is genuinely running never looks orphaned.
+      if (now - existing.updatedAt > FEED_SESSION_HEARTBEAT_MS) {
+        await ctx.db.patch(tracker._id, {
+          activeFeedSession: { ...existing, updatedAt: now },
+        });
+        await scheduleStaleCheck(ctx, tracker._id);
+      }
+      return "ok";
     }
 
     const next = {
       caregiverName,
       startedAt: args.startedAt,
       status: args.status,
-      updatedAt: Date.now(),
+      updatedAt: now,
     };
-    const unchanged =
-      existing &&
-      existing.caregiverName === next.caregiverName &&
-      existing.startedAt === next.startedAt &&
-      existing.status === next.status;
-    if (unchanged) return null;
-
     await ctx.db.patch(tracker._id, { activeFeedSession: next });
-    await scheduleFeedOngoingPush(
-      ctx,
-      tracker._id,
-      next.startedAt,
-      caregiverName
-    );
-    return null;
+    await scheduleStaleCheck(ctx, tracker._id);
+    // Pause/resume of the same feed shouldn't re-push the lock screen.
+    if (!existing || existing.startedAt !== args.startedAt) {
+      await scheduleFeedOngoingPush(
+        ctx,
+        tracker._id,
+        next.startedAt,
+        caregiverName
+      );
+    }
+    return "ok";
   },
 });
 
-/** Clear the shared live feed timer (reset / save). */
+/** Clear the caller's own live feed timer (reset / save). */
 export const clearActive = mutation({
   args: {
     secretLink: v.string(),
@@ -134,20 +172,81 @@ export const clearActive = mutation({
       args.secretLink,
       args.actingCaregiverName
     );
-    if (!tracker.activeFeedSession) return null;
+    const session = tracker.activeFeedSession;
+    if (!session) return null;
 
     const caregiverName = args.actingCaregiverName.trim();
-    // Only the caregiver who started it (or an admin name) may clear.
-    // Any village caregiver can clear a stale session after 6h.
+    // Only the caregiver who started it may clear it here; anyone can use
+    // `cancelActive`, and orphaned sessions are open to everyone.
     const owned =
-      tracker.activeFeedSession.caregiverName === caregiverName ||
-      Date.now() - tracker.activeFeedSession.updatedAt > 6 * 60 * 60_000;
+      session.caregiverName === caregiverName ||
+      isFeedSessionStale(session, Date.now());
     if (!owned) return null;
 
-    await ctx.db.patch(tracker._id, { activeFeedSession: undefined });
+    await endFeedSession(ctx, tracker);
     if (!args.skipPush) {
       await scheduleFeedLiveRestore(ctx, tracker._id);
     }
     return null;
+  },
+});
+
+/**
+ * Cancel the live feed timer without logging a feed. Any village caregiver
+ * can do this — the person who started it may be asleep or offline.
+ */
+export const cancelActive = mutation({
+  args: {
+    secretLink: v.string(),
+    actingCaregiverName: v.string(),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const { tracker } = await verifyCaregiver(
+      ctx,
+      args.secretLink,
+      args.actingCaregiverName
+    );
+    await endFeedSession(ctx, tracker);
+    // Always push, even with no server session: a lock screen may still show
+    // a stale "Feed ongoing" and this resets it to "Last feed".
+    await scheduleFeedLiveRestore(ctx, tracker._id);
+    return null;
+  },
+});
+
+/** Clear an orphaned session once it has gone stale (scheduled from setActive). */
+export const expireIfStale = internalMutation({
+  args: { trackerId: v.id("trackers") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const tracker = await ctx.db.get(args.trackerId);
+    const session = tracker?.activeFeedSession;
+    if (!tracker || !session) return null;
+    if (!isFeedSessionStale(session, Date.now())) return null;
+    await endFeedSession(ctx, tracker);
+    await scheduleFeedLiveRestore(ctx, tracker._id);
+    return null;
+  },
+});
+
+/**
+ * Operator tool: clear live feed sessions that started before `startedBeforeMs`
+ * (e.g. a timer stuck on lock screens). Run with `npx convex run`.
+ */
+export const clearOrphaned = internalMutation({
+  args: { startedBeforeMs: v.number() },
+  returns: v.number(),
+  handler: async (ctx, args) => {
+    const trackers = await ctx.db.query("trackers").collect();
+    let cleared = 0;
+    for (const tracker of trackers) {
+      const session = tracker.activeFeedSession;
+      if (!session || session.startedAt >= args.startedBeforeMs) continue;
+      await endFeedSession(ctx, tracker);
+      await scheduleFeedLiveRestore(ctx, tracker._id);
+      cleared += 1;
+    }
+    return cleared;
   },
 });

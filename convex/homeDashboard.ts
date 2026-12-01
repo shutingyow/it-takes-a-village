@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { query } from "./_generated/server";
 import { verifyCaregiver } from "./lib/caregivers";
+import { liveFeedSession } from "./lib/feedSession";
 
 const diaperTypeValidator = v.union(
   v.literal("wet"),
@@ -72,7 +73,7 @@ export const getTileSummaries = query({
     const lastFeed = recentFeeds.find(
       (feed) => feed.type === "breast" || feed.type === "bottle"
     );
-    const activeFeed = tracker.activeFeedSession;
+    const activeFeed = liveFeedSession(tracker.activeFeedSession, Date.now());
 
     const lastDiaper = await ctx.db
       .query("diaperEntries")
