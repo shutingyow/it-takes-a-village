@@ -1,4 +1,4 @@
-# It Takes A Village
+<img width="603" height="1311" alt="IMG_3082" src="https://github.com/user-attachments/assets/5e0373b4-019e-45ce-a38c-ec36435270a6" /># It Takes A Village
 
 A shared caregiver log for tracking feeds, sleep, diapers, pumping, health, notes, and appointments. No login required — share a secret link with everyone helping care for your baby.
 
@@ -19,7 +19,19 @@ A shared caregiver log for tracking feeds, sleep, diapers, pumping, health, note
 - **History** — 7-day activity timeline
 - **Real-time** — Convex reactive queries keep all caregivers in sync
 - **PWA** — Installable on mobile home screen
-- **i18n** — English and 中文
+- **Language** — English and 中文
+
+<img width="603" height="1311" alt="IMG_3071" src="https://github.com/user-attachments/assets/2ddd1803-c6cd-42b8-b39f-6643e60e8888" />
+<img width="603" height="1311" alt="IMG_3072" src="https://github.com/user-attachments/assets/336b85ba-4400-4475-a113-ee695472b4be" />
+<img width="603" height="1311" alt="IMG_3073" src="https://github.com/user-attachments/assets/28a5739b-8b0e-4545-9c98-376ec0fb9fe3" />
+<img width="603" height="1311" alt="IMG_3074" src="https://github.com/user-attachments/assets/3fe0e9a7-ecd6-4e54-b978-7f11e7fe98a2" />
+<img width="603" height="1311" alt="IMG_3075" src="https://github.com/user-attachments/assets/a7634d99-354e-428f-8064-4cf61eb1f818" />
+<img width="603" height="1311" alt="IMG_3076" src="https://github.com/user-attachments/assets/c944bf6d-7083-441d-9c4f-a711ad086ff5" />
+<img width="603" height="1311" alt="IMG_3079" src="https://github.com/user-attachments/assets/9c875e52-e191-4ec3-b58d-2aee836e2333" />
+<img width="603" height="1311" alt="IMG_3081" src="https://github.com/user-attachments/assets/14702ef7-dad5-4520-b370-c3fb0e4d4b10" />
+<img width="603" height="1311" alt="IMG_3082" src="https://github.com/user-attachments/assets/8c1daf1a-9971-43f5-b3af-fc281f2921c8" />
+<img width="603" height="1311" alt="IMG_3083" src="https://github.com/user-attachments/assets/0f51dcc6-60bc-480e-a534-3c2b5096bdfd" />
+
 
 Growth measurements (weight, height, head circumference) are logged only under **Profile → Growth**. Units are metric: **kg** and **cm**. Legacy inch values (if any) are converted ×2.54 on migration / display.
 
