@@ -1,6 +1,6 @@
 # It Takes A Village
 
-A shared caregiver log for tracking feeds, sleep, diapers, pumping, health, notes, and appointments. No login required — share a secret link with everyone helping care for your baby.
+A shared caregiver log for tracking feeds, sleep, diapers, pumping, health, notes, and appointments. Send each caregiver their own invite link so everyone helping with your baby sees the same log.
 
 ## Features
 
@@ -33,7 +33,9 @@ npx convex dev   # in one terminal
 npm run dev      # in another terminal
 ```
 
-Open [http://localhost:3000](http://localhost:3000), create a tracker, and share the link with caregivers.
+Open [http://localhost:3000](http://localhost:3000) to test locally. This address only works on your machine, so don't send it to anyone.
+
+To use the app with caregivers, go to the live app at [takesavillage.co](https://takesavillage.co), create a village, then open **Settings → Share link & QR** and send each caregiver their own invite link.
 
 ## Production
 
@@ -85,7 +87,7 @@ Each **Create tracker** on the landing page creates a **new, isolated family**:
 1. A unique 16-character secret link is generated (`nanoid`)
 2. Optional baby name personalizes the tracker header (e.g. “Emma’s Village”)
 3. Caregiver names are stored on that tracker only
-4. Share the link only with people who should access that baby’s log
+4. Send each caregiver their own invite link from **Settings → Share link & QR**, and only to people who should see that baby’s log
 
 There is no account system. Isolation is by secret link: if you have the link, you have access to that family’s data.
 
