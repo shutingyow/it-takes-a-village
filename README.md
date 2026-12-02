@@ -21,7 +21,7 @@ A shared caregiver log for tracking feeds, sleep, diapers, pumping, health, note
 - **PWA** — Installable on mobile home screen
 - **Language** — English and 中文
 
-<img src="https://github.com/user-attachments/assets/2ddd1803-c6cd-42b8-b39f-6643e60e8888" width="250"> <img src=https://github.com/user-attachments/assets/336b85ba-4400-4475-a113-ee695472b4be" width="250"> <img src="https://github.com/user-attachments/assets/28a5739b-8b0e-4545-9c98-376ec0fb9fe3" width="250">
+<img src="https://github.com/user-attachments/assets/2ddd1803-c6cd-42b8-b39f-6643e60e8888" width="250"> <img src="https://github.com/user-attachments/assets/336b85ba-4400-4475-a113-ee695472b4be" width="250"> <img src="https://github.com/user-attachments/assets/28a5739b-8b0e-4545-9c98-376ec0fb9fe3" width="250">
 
 Growth measurements (weight, height, head circumference) are logged only under **Profile → Growth**. Units are metric: **kg** and **cm**. Legacy inch values (if any) are converted ×2.54 on migration / display.
 
