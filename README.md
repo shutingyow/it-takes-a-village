@@ -1,4 +1,4 @@
-<img width="603" height="1311" alt="IMG_3082" src="https://github.com/user-attachments/assets/5e0373b4-019e-45ce-a38c-ec36435270a6" /># It Takes A Village
+# It Takes A Village
 
 A shared caregiver log for tracking feeds, sleep, diapers, pumping, health, notes, and appointments. No login required — share a secret link with everyone helping care for your baby.
 
