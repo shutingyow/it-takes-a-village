@@ -644,7 +644,7 @@ export default function Home() {
   );
 
   return (
-    <div className="min-h-dvh overflow-y-auto overscroll-y-contain bg-background px-4 pb-8 relative safe-top">
+    <div className="landing-screen min-h-dvh bg-background px-4 pb-8 relative safe-top">
       {/* Below status bar / battery — not absolute under the Dynamic Island */}
       <div className="mx-auto max-w-md w-full flex items-center justify-end gap-2 pt-3 pb-3">
         {isAuthenticated && (

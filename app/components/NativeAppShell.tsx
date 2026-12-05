@@ -43,6 +43,8 @@ export function NativeAppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
 
+    document.documentElement.setAttribute("data-native-app", "");
+
     let cancelled = false;
     let removeNetwork: (() => void) | undefined;
     let removeKeyboardShow: (() => void) | undefined;
@@ -153,6 +155,7 @@ export function NativeAppShell({ children }: { children: ReactNode }) {
 
     return () => {
       cancelled = true;
+      document.documentElement.removeAttribute("data-native-app");
       removeNetwork?.();
       removeKeyboardShow?.();
       removeKeyboardHide?.();

@@ -177,6 +177,17 @@ html[data-keyboard-open] .tracker-main {
   padding-bottom: 1.5rem;
 }
 
+/*
+ * Landing / sign-in: on the web the document scrolls. An inner overflow:auto +
+ * overscroll-behavior:contain wrapper swallows wheel/touch scroll in desktop
+ * Chrome when the card is taller than the window. Only the Capacitor shell
+ * (html[data-native-app], set by NativeAppShell) gets the inner scroller.
+ */
+html[data-native-app] .landing-screen {
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
 /* Native shell: less “browser document”, more app surface. */
 .tracker-shell {
   width: 100%;
