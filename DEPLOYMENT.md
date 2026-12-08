@@ -34,6 +34,17 @@ Production URLs and environment setup for **It Takes A Village**.
    `https://api.takesavillage.co/api/auth/callback/apple`  
    Domains: `api.takesavillage.co`.
 
+## Password reset email (Resend)
+
+Forgot password on the email sign-in form sends an 8-digit code plus a link to `/reset-password` (Convex Auth `Password({ reset })`, code valid 20 minutes). Needs these on the **production Convex** deployment:
+
+```bash
+npx convex env set AUTH_RESEND_KEY 're_...' --prod
+npx convex env set AUTH_RESEND_FROM 'It Takes A Village <noreply@takesavillage.co>' --prod
+```
+
+`AUTH_RESEND_FROM` must be on a domain verified in Resend (add the DNS records Resend gives you for `takesavillage.co`). `SITE_URL` (already set) is used for the link. Without `AUTH_RESEND_KEY` no email is sent.
+
 ## Day boundary (summaries & Insights)
 
 One **day** is a calendar day in **Asia/Singapore** (SGT, UTC+8):
