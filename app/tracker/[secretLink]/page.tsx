@@ -50,6 +50,7 @@ import { isFeedTimerRecording } from "@/app/lib/feedTimer";
 import { isPumpTimerRecording } from "@/app/lib/pumpTimer";
 import { useSyncActiveFeedSession } from "@/app/lib/useSyncActiveFeedSession";
 import { useAppShell } from "@/app/lib/appShell";
+import { resolveKindVisibility } from "@/app/lib/loggedKinds";
 import { useMarkAppReady } from "@/app/lib/appReady";
 import { BootBlank } from "@/app/components/BootBlank";
 
@@ -443,6 +444,11 @@ function TrackerPageInner({
   // Splash stays up (native) until this screen has real content to show.
   useMarkAppReady(!isBooting);
 
+  const kindVisibility = resolveKindVisibility(
+    tracker?.loggedKinds,
+    tracker?.pumpSchedule?.enabled
+  );
+
   const lockedInfo: CaregiverInfo | undefined = tracker?.caregivers.find(
     (c) => c.name === lockedCaregiver
   );
@@ -584,7 +590,7 @@ function TrackerPageInner({
             timezone={tracker.timezone}
             lastFeed={lastFeed}
             lastDiaper={lastDiaper}
-            pumpScheduleEnabled={tracker.pumpSchedule?.enabled}
+            kindVisibility={kindVisibility}
             onViewAllHistory={handleViewAllHistory}
             onOpenMilestones={handleOpenMilestones}
             onOpenSettings={handleOpenSettings}
@@ -660,6 +666,7 @@ function TrackerPageInner({
             reminderMode={tracker.reminderMode}
             reminderSchedule={tracker.reminderSchedule}
             pumpSchedule={tracker.pumpSchedule}
+            loggedKinds={tracker.loggedKinds}
             viewerIsOwner={ownsThisVillage}
             onScrollToTop={() =>
               mainRef.current?.scrollTo({ top: 0, behavior: "auto" })
@@ -695,7 +702,7 @@ function TrackerPageInner({
         <LogSheet
           onSelect={handleLogSelect}
           onClose={() => setShowLogSheet(false)}
-          showPump={!!tracker.pumpSchedule?.enabled}
+          kindVisibility={kindVisibility}
         />
       )}
 

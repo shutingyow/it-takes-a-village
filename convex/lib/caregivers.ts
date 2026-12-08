@@ -246,6 +246,7 @@ export function normalizeTrackerForClient(
     reminderSchedule: tracker.reminderSchedule,
     medicationReminders: tracker.medicationReminders,
     pumpSchedule: tracker.pumpSchedule,
+    loggedKinds: tracker.loggedKinds,
     createdAt: tracker.createdAt,
   };
 }

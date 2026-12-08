@@ -27,6 +27,7 @@ import {
   overdueAckKindForItem,
 } from "@/app/lib/overdueAck";
 import { ScheduleGuideList } from "./ScheduleGuideList";
+import type { KindVisibility } from "@/app/lib/loggedKinds";
 
 type DueKind = "feed" | "pump" | "sleep";
 
@@ -34,7 +35,7 @@ interface DueSoonCardProps {
   secretLink: string;
   selectedCaregiver: string;
   babyName?: string;
-  pumpScheduleEnabled?: boolean;
+  kindVisibility: KindVisibility;
   /** Compact row on Today; click opens the detail view. */
   onOpenDetail?: () => void;
   /** Full click-in page with back. */
@@ -321,7 +322,7 @@ export function DueSoonCard({
   secretLink,
   selectedCaregiver,
   babyName,
-  pumpScheduleEnabled,
+  kindVisibility,
   onOpenDetail,
   detail = false,
   onBack,
@@ -356,7 +357,9 @@ export function DueSoonCard({
     dueStatus.items.find((item) => item.type === "pump") ?? null;
   const sleepItem =
     dueStatus.items.find((item) => item.type === "sleep") ?? null;
-  const showPump = !!pumpScheduleEnabled;
+  const showPump = kindVisibility.pump;
+  const showFeed = kindVisibility.feed;
+  const showSleep = kindVisibility.sleep;
   const lastFeed = recentFeeds?.[0] ?? null;
   const previousFeed = recentFeeds?.[1] ?? null;
   void ackTick;
@@ -410,9 +413,9 @@ export function DueSoonCard({
   );
 
   const headlineCandidates = [
-    feedItem,
+    showFeed ? feedItem : null,
     showPump ? pumpItem : null,
-    sleepItem,
+    showSleep ? sleepItem : null,
     ...medItems,
   ].filter((item): item is DueItem => item != null);
 
@@ -529,57 +532,63 @@ export function DueSoonCard({
             </p>
           </div>
 
-          <DueRow
-            kind="feed"
-            title={feedTitle(
-              !!dueStatus.usingNightInterval,
-              feedItem?.status === "ongoing",
-              t
-            )}
-            item={feedItem}
-            emptyHint={t("logFeedForDue")}
-            detail
-            guideMode={guideMode}
-            overdueDismissed={feedDismissed}
-            onGotIt={
-              !guideMode && feedItem?.status === "overdue"
-                ? () => dismissItem(feedItem)
-                : undefined
-            }
-            onOpen={
-              onOpenKind
-                ? () =>
-                    onOpenKind(
-                      "feed",
-                      feedItem?.status === "ongoing" ? "open" : "log"
-                    )
-                : undefined
-            }
-          />
-          <div className="border-t border-border/70 mx-3" />
-          <DueRow
-            kind="sleep"
-            title={sleepTitle(sleepItem, t)}
-            item={sleepItem}
-            emptyHint={t("noSleepDueYet")}
-            detail
-            guideMode={guideMode}
-            overdueDismissed={sleepDismissed}
-            onGotIt={
-              !guideMode && sleepItem?.status === "overdue"
-                ? () => dismissItem(sleepItem)
-                : undefined
-            }
-            onOpen={
-              onOpenKind
-                ? () =>
-                    onOpenKind(
-                      "sleep",
-                      sleepItem?.status === "ongoing" ? "open" : "log"
-                    )
-                : undefined
-            }
-          />
+          {showFeed && (
+            <DueRow
+              kind="feed"
+              title={feedTitle(
+                !!dueStatus.usingNightInterval,
+                feedItem?.status === "ongoing",
+                t
+              )}
+              item={feedItem}
+              emptyHint={t("logFeedForDue")}
+              detail
+              guideMode={guideMode}
+              overdueDismissed={feedDismissed}
+              onGotIt={
+                !guideMode && feedItem?.status === "overdue"
+                  ? () => dismissItem(feedItem)
+                  : undefined
+              }
+              onOpen={
+                onOpenKind
+                  ? () =>
+                      onOpenKind(
+                        "feed",
+                        feedItem?.status === "ongoing" ? "open" : "log"
+                      )
+                  : undefined
+              }
+            />
+          )}
+          {showSleep && (
+            <>
+              <div className="border-t border-border/70 mx-3" />
+              <DueRow
+                kind="sleep"
+                title={sleepTitle(sleepItem, t)}
+                item={sleepItem}
+                emptyHint={t("noSleepDueYet")}
+                detail
+                guideMode={guideMode}
+                overdueDismissed={sleepDismissed}
+                onGotIt={
+                  !guideMode && sleepItem?.status === "overdue"
+                    ? () => dismissItem(sleepItem)
+                    : undefined
+                }
+                onOpen={
+                  onOpenKind
+                    ? () =>
+                        onOpenKind(
+                          "sleep",
+                          sleepItem?.status === "ongoing" ? "open" : "log"
+                        )
+                    : undefined
+                }
+              />
+            </>
+          )}
           {showPump ? (
             <>
               <div className="border-t border-border/70 mx-3" />

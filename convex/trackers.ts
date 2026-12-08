@@ -67,6 +67,13 @@ const reminderScheduleValidator = v.object({
   slots: v.array(scheduleSlotValidator),
 });
 
+const loggedKindValidator = v.union(
+  v.literal("feed"),
+  v.literal("diaper"),
+  v.literal("sleep"),
+  v.literal("pump")
+);
+
 const NOTIFY_BEFORE_OPTIONS = [0, 5, 10, 15, 20, 30] as const;
 
 const trackerReturnValidator = v.object({
@@ -101,6 +108,7 @@ const trackerReturnValidator = v.object({
   reminderSchedule: v.optional(reminderScheduleValidator),
   medicationReminders: v.optional(v.array(medicationReminderValidator)),
   pumpSchedule: v.optional(pumpScheduleValidator),
+  loggedKinds: v.optional(v.array(loggedKindValidator)),
   createdAt: v.number(),
 });
 
@@ -132,6 +140,8 @@ export const create = mutation({
   args: {
     caregivers: v.array(caregiverValidator),
     babyName: v.optional(v.string()),
+    /** YYYY-MM-DD, same format as updateBirthDate. */
+    birthDate: v.optional(v.string()),
     /** IANA zone from the creator’s device; defaults to Asia/Singapore. */
     timezone: v.optional(v.string()),
   },
@@ -166,11 +176,15 @@ export const create = mutation({
     const secretLink = nanoid(16);
     const babyName = args.babyName?.trim() || undefined;
     const timezone = normalizeIanaTimezone(args.timezone);
+    const birthDate = args.birthDate?.trim()
+      ? normalizeBirthDate(args.birthDate)
+      : undefined;
 
     const trackerId = await ctx.db.insert("trackers", {
       secretLink,
       ownerUserId: userId,
       babyName,
+      birthDate,
       timezone,
       caregivers,
       feedIntervalHours: 2.5,
@@ -651,6 +665,32 @@ export const updateBirthDate = mutation({
     );
     const birthDate = normalizeBirthDate(args.birthDate);
     await ctx.db.patch(tracker._id, { birthDate });
+    return null;
+  },
+});
+
+/**
+ * Admin only — which activities this village logs. Home tiles and the Log
+ * sheet hide the rest. At least one kind is required.
+ */
+export const updateLoggedKinds = mutation({
+  args: {
+    secretLink: v.string(),
+    actingCaregiverName: v.string(),
+    loggedKinds: v.array(loggedKindValidator),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const { tracker } = await verifyAdmin(
+      ctx,
+      args.secretLink,
+      args.actingCaregiverName
+    );
+    const unique = Array.from(new Set(args.loggedKinds));
+    if (unique.length === 0) {
+      throw new Error("Pick at least one thing to log");
+    }
+    await ctx.db.patch(tracker._id, { loggedKinds: unique });
     return null;
   },
 });

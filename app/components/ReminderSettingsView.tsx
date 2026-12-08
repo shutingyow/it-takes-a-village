@@ -551,7 +551,7 @@ export function ReminderSettingsView({
 
   useEffect(() => {
     let mode = getReminderDeliveryMode();
-    if (mode === "timer" && !isNativePlatform()) {
+    if ((mode === "timer" || mode === "both") && !isNativePlatform()) {
       mode = "off";
     }
     setDeliveryMode(mode);
@@ -574,7 +574,7 @@ export function ReminderSettingsView({
     setError(null);
     setMessage(null);
     try {
-      if (mode === "notifications") {
+      if (mode === "notifications" || mode === "both") {
         let permission = notifStatus;
         if (permission !== "granted") {
           permission = await requestNotificationPermission();
@@ -598,9 +598,11 @@ export function ReminderSettingsView({
       setMessage(
         mode === "timer"
           ? t("reminderDeliveryTimerOn")
-          : mode === "notifications"
-            ? t("reminderDeliveryNotificationsOn")
-            : t("reminderDeliveryOff")
+          : mode === "both"
+            ? t("reminderDeliveryBothOn")
+            : mode === "notifications"
+              ? t("reminderDeliveryNotificationsOn")
+              : t("reminderDeliveryOff")
       );
     } catch {
       setError(t("deviceNotificationsDenied"));
@@ -822,6 +824,12 @@ export function ReminderSettingsView({
                 nativeOnly: false,
               },
               {
+                id: "both" as const,
+                label: t("reminderDeliveryBoth"),
+                desc: t("reminderDeliveryBothDesc"),
+                nativeOnly: true,
+              },
+              {
                 id: "off" as const,
                 label: t("reminderDeliveryOffLabel"),
                 desc: t("reminderDeliveryOffDesc"),
@@ -853,7 +861,8 @@ export function ReminderSettingsView({
         </div>
       </div>
 
-      {deliveryMode === "timer" && isNativePlatform() && (
+      {(deliveryMode === "timer" || deliveryMode === "both") &&
+        isNativePlatform() && (
         <div className="bg-surface border border-border rounded-2xl p-4 card-shadow mb-4">
           <p className="text-sm font-semibold text-foreground mb-3">
             {t("liveActivityTimers")}
@@ -906,7 +915,7 @@ export function ReminderSettingsView({
             />
           </div>
 
-          {deliveryMode === "notifications" && (
+          {(deliveryMode === "notifications" || deliveryMode === "both") && (
             <div className="bg-surface border border-border rounded-2xl p-4 card-shadow mb-4">
               <label className="label-field">{t("notifyBeforeMinutes")}</label>
               <select
@@ -943,9 +952,9 @@ export function ReminderSettingsView({
                   step="0.5"
                   value={feedHours}
                   onChange={(e) => setFeedHours(e.target.value)}
-                  className={`input-field ${deliveryMode === "notifications" ? "mb-3" : "mb-4"}`}
+                  className={`input-field ${deliveryMode === "notifications" || deliveryMode === "both" ? "mb-3" : "mb-4"}`}
                 />
-                {deliveryMode === "notifications" && (
+                {(deliveryMode === "notifications" || deliveryMode === "both") && (
                   <>
                     <label className="label-field">
                       {t("notifyBeforeMinutes")}

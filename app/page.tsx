@@ -3,7 +3,6 @@
 import { useAuthActions } from "@convex-dev/auth/react";
 import {
   useConvexAuth,
-  useMutation,
   useConvexConnectionState,
   useQuery,
 } from "convex/react";
@@ -20,21 +19,13 @@ import {
   trackerPath,
 } from "@/app/lib/trackerStorage";
 import { useLanguage } from "@/app/lib/i18n/LanguageProvider";
-import { cn } from "@/app/lib/utils";
 import { IconReminders } from "@/app/components/icons";
 import { LanguageToggle } from "@/app/components/LanguageToggle";
 import { signInWithOAuth } from "@/app/lib/oauthSignIn";
 import { BootBlank } from "@/app/components/BootBlank";
 import { useMarkAppReady } from "@/app/lib/appReady";
+import { VillageSetup } from "@/app/components/VillageSetup";
 import { EmailPasswordForm } from "@/app/components/EmailPasswordForm";
-import { detectDeviceTimezone } from "@/app/lib/utils";
-
-const CREATE_TIMEOUT_MS = 15_000;
-
-type CaregiverDraft = {
-  name: string;
-  role: "admin" | "caregiver";
-};
 
 /** Guest join path after the first question (signed-in users skip this). */
 type JoinPath = "choose" | "caregiver" | "parent";
@@ -44,7 +35,6 @@ export default function Home() {
   const { t } = useLanguage();
   const { isAuthenticated, isLoading: authLoading } = useConvexAuth();
   const { signIn, signOut } = useAuthActions();
-  const createTracker = useMutation(api.trackers.create);
   const myVillages = useQuery(
     api.trackers.listMine,
     isAuthenticated ? {} : "skip"
@@ -53,20 +43,10 @@ export default function Home() {
   const isBackendReady = isWebSocketConnected || hasEverConnected;
   /** Avoid a flash of “Connecting…” on every cold start (prod + iOS). */
   const [showConnectingBanner, setShowConnectingBanner] = useState(false);
-  const [babyName, setBabyName] = useState("");
-  const [caregivers, setCaregivers] = useState<CaregiverDraft[]>([
-    { name: "", role: "admin" },
-  ]);
-  const [isCreating, setIsCreating] = useState(false);
   const [signingInProvider, setSigningInProvider] = useState<
     "apple" | "google" | null
   >(null);
   const [error, setError] = useState<string | null>(null);
-  const [createdTracker, setCreatedTracker] = useState<{
-    secretLink: string;
-    url: string;
-    babyName?: string;
-  } | null>(null);
   const [shareUrl, setShareUrl] = useState<{
     url: string;
     babyName?: string;
@@ -139,7 +119,7 @@ export default function Home() {
   // via "Go to home". Caregivers need lastVisited (or stored) invite token.
   useEffect(() => {
     if (authLoading || !storageLoaded) return;
-    if (createdTracker || shareUrl) return;
+    if (shareUrl) return;
     if (pendingOpenSecret) return;
     if (showCreateForm && isAuthenticated) return;
 
@@ -193,7 +173,6 @@ export default function Home() {
   }, [
     authLoading,
     storageLoaded,
-    createdTracker,
     shareUrl,
     showCreateForm,
     pendingOpenSecret,
@@ -234,35 +213,6 @@ export default function Home() {
     router.push(trackerPath(pendingOpenSecret, invite));
   }, [pendingOpenSecret, pendingOpenInvite, pendingOpenTracker, router, t]);
 
-  const addCaregiverRow = () => {
-    setCaregivers((prev) => [...prev, { name: "", role: "caregiver" }]);
-  };
-
-  const removeCaregiverRow = (index: number) => {
-    setCaregivers((prev) => {
-      const target = prev[index];
-      if (target?.role === "admin") {
-        const adminCount = prev.filter((c) => c.role === "admin").length;
-        if (adminCount <= 1) return prev;
-      }
-      return prev.filter((_, i) => i !== index);
-    });
-  };
-
-  const updateCaregiverName = (index: number, name: string) => {
-    setCaregivers((prev) => {
-      const updated = [...prev];
-      const current = updated[index];
-      if (!current) return prev;
-      updated[index] = { ...current, name };
-      // Keep first row as the labeled admin caregiver for the lock screen.
-      if (!updated.some((c) => c.role === "admin") && updated[0]) {
-        updated[0] = { ...updated[0], role: "admin" };
-      }
-      return updated;
-    });
-  };
-
   const handleSignIn = async (provider: "apple" | "google") => {
     setError(null);
     setSigningInProvider(provider);
@@ -284,73 +234,6 @@ export default function Home() {
     }
   };
 
-  const handleCreateTracker = async () => {
-    if (!isAuthenticated) {
-      setError(t("createRequiresSignIn"));
-      return;
-    }
-
-    const drafts = caregivers
-      .map((c) => ({ name: c.name.trim(), role: c.role }))
-      .filter((c) => c.name.length > 0);
-
-    if (drafts.length === 0) {
-      setError(t("addOneCaregiver"));
-      return;
-    }
-
-    const normalized = drafts.map((c, i) => ({
-      name: c.name,
-      role: (i === 0 || c.role === "admin" ? "admin" : "caregiver") as
-        | "admin"
-        | "caregiver",
-    }));
-    // Exactly one labeled admin: the creator’s first name.
-    const withSingleAdmin = normalized.map((c, i) => ({
-      ...c,
-      role: (i === 0 ? "admin" : "caregiver") as "admin" | "caregiver",
-    }));
-
-    setError(null);
-    setIsCreating(true);
-
-    try {
-      const trimmedBabyName = babyName.trim();
-      const result = await Promise.race([
-        createTracker({
-          caregivers: withSingleAdmin,
-          babyName: trimmedBabyName || undefined,
-          timezone: detectDeviceTimezone(),
-        }),
-        new Promise<never>((_, reject) => {
-          setTimeout(() => {
-            reject(
-              new Error(
-                "Could not reach the server. Run `npx convex dev` in a separate terminal, then try again."
-              )
-            );
-          }, CREATE_TIMEOUT_MS);
-        }),
-      ]);
-
-      const url = `${window.location.origin}/tracker/${result.secretLink}`;
-      saveLastVisitedTracker(result.secretLink, trimmedBabyName || undefined);
-      setCreatedTracker({
-        secretLink: result.secretLink,
-        url,
-        babyName: trimmedBabyName || undefined,
-      });
-    } catch (err) {
-      console.error("Failed to create tracker:", err);
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Failed to create tracker. Please try again."
-      );
-      setIsCreating(false);
-    }
-  };
-
   const guestInvite = resolveLastVisitedInvite(lastVisited);
   const canContinue =
     !!lastVisited &&
@@ -362,7 +245,6 @@ export default function Home() {
 
   /** True while we know we’ll auto-enter a village. */
   const isAutoEntering =
-    !createdTracker &&
     !shareUrl &&
     !pendingOpenSecret &&
     !authLoading &&
@@ -388,7 +270,6 @@ export default function Home() {
     savedTracker === undefined &&
     (!isAuthenticated || myVillages?.length === 0);
   const isDeciding =
-    !createdTracker &&
     !shareUrl &&
     !pendingOpenSecret &&
     (!storageLoaded ||
@@ -403,16 +284,6 @@ export default function Home() {
     return <BootBlank />;
   }
 
-  if (createdTracker) {
-    return (
-      <TrackerCreatedSuccess
-        trackerUrl={createdTracker.url}
-        babyName={createdTracker.babyName}
-        onContinue={() => router.push(`/tracker/${createdTracker.secretLink}`)}
-      />
-    );
-  }
-
   if (shareUrl) {
     return (
       <TrackerCreatedSuccess
@@ -422,6 +293,12 @@ export default function Home() {
         onContinue={() => setShareUrl(null)}
       />
     );
+  }
+
+  // Signed-in owner making a village: full-screen setup cards. Stays up after
+  // the village exists (listMine then has one) until the last card sends Home.
+  if (isAuthenticated && showCreateForm) {
+    return <VillageSetup />;
   }
 
   const handleOpenExisting = () => {
@@ -564,85 +441,6 @@ export default function Home() {
     </div>
   );
 
-  const renderCreateForm = () => (
-    <div className="space-y-6 border-t border-border pt-6">
-      <div>
-        <h2 className="text-sm font-medium text-muted mb-4">
-          {t("babyNameOptional")}
-        </h2>
-        <input
-          type="text"
-          value={babyName}
-          onChange={(e) => setBabyName(e.target.value)}
-          placeholder={t("babyNamePlaceholder")}
-          className="input-field"
-        />
-      </div>
-
-      <div>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-medium text-muted">{t("caregivers")}</h2>
-          <button
-            type="button"
-            onClick={addCaregiverRow}
-            className="text-sm font-semibold text-primary"
-          >
-            + {t("addCaregiver")}
-          </button>
-        </div>
-        <div className="space-y-3">
-          {caregivers.map((caregiver, index) => (
-            <div key={index} className="flex items-center gap-2">
-              <div className="flex-1 relative">
-                <input
-                  type="text"
-                  value={caregiver.name}
-                  onChange={(e) => updateCaregiverName(index, e.target.value)}
-                  placeholder={t("caregiverPlaceholder")}
-                  className="input-field pr-16"
-                />
-                {caregiver.role === "admin" && (
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-semibold uppercase tracking-wide text-secondary">
-                    {t("admin")}
-                  </span>
-                )}
-              </div>
-              {caregivers.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => removeCaregiverRow(index)}
-                  className={cn(
-                    "shrink-0 w-10 h-10 rounded-lg text-muted hover:bg-[#f3f1ee] hover:text-foreground transition-colors",
-                    caregiver.role === "admin" &&
-                      caregivers.filter((c) => c.role === "admin").length <=
-                        1 &&
-                      "opacity-30 pointer-events-none"
-                  )}
-                  aria-label={t("remove")}
-                >
-                  <span className="text-lg leading-none">×</span>
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <button
-        type="button"
-        onClick={handleCreateTracker}
-        disabled={isCreating}
-        className="btn-primary"
-      >
-        {isCreating ? t("creating") : t("createTracker")}
-      </button>
-
-      <div className="text-sm text-muted text-center">
-        <p>{t("shareLinkHint")}</p>
-      </div>
-    </div>
-  );
-
   return (
     <div className="landing-screen min-h-dvh bg-background px-4 pb-8 relative safe-top">
       {/* Below status bar / battery — not absolute under the Dynamic Island */}
@@ -701,18 +499,14 @@ export default function Home() {
               <p className="text-sm text-muted text-center">
                 {t("myVillagesEmpty")}
               </p>
-              {showCreateForm ? (
-                renderCreateForm()
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setShowCreateForm(true)}
-                  className="btn-primary"
-                >
-                  {t("createVillageTitle")}
-                </button>
-              )}
-              {!showCreateForm && renderCaregiverPaste()}
+              <button
+                type="button"
+                onClick={() => setShowCreateForm(true)}
+                className="btn-primary"
+              >
+                {t("createVillageTitle")}
+              </button>
+              {renderCaregiverPaste()}
             </>
           ) : joinPath === "caregiver" ? (
             renderCaregiverPaste()

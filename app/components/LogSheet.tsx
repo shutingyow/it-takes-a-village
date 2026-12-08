@@ -2,6 +2,7 @@
 
 import { useLanguage } from "@/app/lib/i18n/LanguageProvider";
 import { BottomSheet } from "./ui/BottomSheet";
+import type { KindVisibility } from "@/app/lib/loggedKinds";
 import { ActivityIcon, type ActivityType } from "./icons";
 
 type LogType = "feed" | "diaper" | "pump" | "nap";
@@ -9,14 +10,14 @@ type LogType = "feed" | "diaper" | "pump" | "nap";
 interface LogSheetProps {
   onSelect: (type: LogType) => void;
   onClose: () => void;
-  /** When false, hide pump (still loggable later if reminders are turned on). */
-  showPump?: boolean;
+  /** Kinds the village does not log are hidden. */
+  kindVisibility: KindVisibility;
 }
 
 export function LogSheet({
   onSelect,
   onClose,
-  showPump = true,
+  kindVisibility,
 }: LogSheetProps) {
   const { t } = useLanguage();
 
@@ -27,21 +28,29 @@ export function LogSheet({
     text: string;
     icon: ActivityType;
   }[] = [
-    {
-      type: "feed",
-      label: t("feed"),
-      bg: "bg-[#fde8e8]",
-      text: "text-[#b42318]",
-      icon: "feed",
-    },
-    {
-      type: "diaper",
-      label: t("diaper"),
-      bg: "bg-[#fff6d6]",
-      text: "text-[#8a6a00]",
-      icon: "diaper",
-    },
-    ...(showPump
+    ...(kindVisibility.feed
+      ? [
+          {
+            type: "feed" as const,
+            label: t("feed"),
+            bg: "bg-[#fde8e8]",
+            text: "text-[#b42318]",
+            icon: "feed" as ActivityType,
+          },
+        ]
+      : []),
+    ...(kindVisibility.diaper
+      ? [
+          {
+            type: "diaper" as const,
+            label: t("diaper"),
+            bg: "bg-[#fff6d6]",
+            text: "text-[#8a6a00]",
+            icon: "diaper" as ActivityType,
+          },
+        ]
+      : []),
+    ...(kindVisibility.pump
       ? [
           {
             type: "pump" as const,
@@ -52,13 +61,17 @@ export function LogSheet({
           },
         ]
       : []),
-    {
-      type: "nap",
-      label: t("sleep"),
-      bg: "bg-[#e6f6ec]",
-      text: "text-[#1f7a45]",
-      icon: "nap",
-    },
+    ...(kindVisibility.sleep
+      ? [
+          {
+            type: "nap" as const,
+            label: t("sleep"),
+            bg: "bg-[#e6f6ec]",
+            text: "text-[#1f7a45]",
+            icon: "nap" as ActivityType,
+          },
+        ]
+      : []),
   ];
 
   return (

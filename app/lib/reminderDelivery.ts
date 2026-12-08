@@ -2,6 +2,7 @@
  * How the device reminds caregivers — mutually exclusive.
  * - timer: Lock Screen Live Activities
  * - notifications: local/push due alerts
+ * - both: Lock Screen timers and due alerts together (native app only)
  * - off: neither
  */
 import {
@@ -16,7 +17,11 @@ import {
   type LiveActivityKind,
 } from "@/app/lib/feedLiveActivity";
 
-export type ReminderDeliveryMode = "timer" | "notifications" | "off";
+export type ReminderDeliveryMode =
+  | "timer"
+  | "notifications"
+  | "both"
+  | "off";
 
 const MODE_KEY = "reminderDeliveryMode";
 /** One-shot: re-enable feed after the short-lived "in progress only" era. */
@@ -42,7 +47,8 @@ function anyLiveEnabled(): boolean {
  * feed kind off while keeping timer delivery + nap/pump. Restore feed once.
  */
 function restoreFeedTimerIfNeeded(mode: ReminderDeliveryMode): void {
-  if (typeof window === "undefined" || mode !== "timer") return;
+  if (typeof window === "undefined") return;
+  if (mode !== "timer" && mode !== "both") return;
   try {
     if (localStorage.getItem(FEED_TIMER_RESTORE_KEY) === "1") return;
     setLiveActivityKindEnabled("last-feed", true);
@@ -61,6 +67,7 @@ export function getReminderDeliveryMode(): ReminderDeliveryMode {
     if (
       stored === "timer" ||
       stored === "notifications" ||
+      stored === "both" ||
       stored === "off"
     ) {
       mode = stored;
@@ -103,6 +110,14 @@ export async function setReminderDeliveryMode(
     } catch {
       // ignore
     }
+  } else if (mode === "both") {
+    setDeviceRemindersEnabled(true);
+    setLiveActivityKindEnabled("last-feed", true);
+    try {
+      localStorage.setItem(FEED_TIMER_RESTORE_KEY, "1");
+    } catch {
+      // ignore
+    }
   } else if (mode === "notifications") {
     setDeviceRemindersEnabled(true);
     for (const kind of LIVE_KINDS) {
@@ -122,9 +137,11 @@ export async function setReminderDeliveryMode(
 }
 
 export function reminderNotificationsEnabled(): boolean {
-  return getReminderDeliveryMode() === "notifications";
+  const mode = getReminderDeliveryMode();
+  return mode === "notifications" || mode === "both";
 }
 
 export function reminderTimersEnabled(): boolean {
-  return getReminderDeliveryMode() === "timer";
+  const mode = getReminderDeliveryMode();
+  return mode === "timer" || mode === "both";
 }

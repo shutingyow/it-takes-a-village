@@ -11,6 +11,7 @@ import {
   formatTimeAgo,
   getTodayBoundsInZone,
 } from "@/app/lib/utils";
+import type { KindVisibility } from "@/app/lib/loggedKinds";
 import { ActivityIcon, IconPlus, type ActivityType } from "./icons";
 import { cn } from "@/app/lib/utils";
 
@@ -63,8 +64,8 @@ interface HomeCategoryGridProps {
   selectedCaregiver: string;
   /** Village IANA timezone for “today” bounds. */
   timezone?: string;
-  /** When false, hide the pump tile (exclusive breastfeeding / no pumping). */
-  showPump?: boolean;
+  /** Tiles for kinds the village does not log are hidden. */
+  kindVisibility: KindVisibility;
   /** Stretch tiles to fill remaining Today height. */
   fillHeight?: boolean;
   onSelect: (category: HomeTileCategory) => void;
@@ -75,7 +76,7 @@ export function HomeCategoryGrid({
   secretLink,
   selectedCaregiver,
   timezone,
-  showPump = true,
+  kindVisibility,
   fillHeight = false,
   onSelect,
   onQuickLog,
@@ -176,7 +177,9 @@ export function HomeCategoryGrid({
     return lasted ? `${when}, ${lasted}` : when;
   };
 
-  const visibleTiles = TILES.filter((cat) => showPump || cat.id !== "pump");
+  const visibleTiles = TILES.filter(
+    (cat) => kindVisibility[cat.id === "nap" ? "sleep" : cat.id]
+  );
 
   return (
     <div

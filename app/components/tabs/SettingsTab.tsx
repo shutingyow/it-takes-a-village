@@ -31,6 +31,11 @@ import {
   detectDeviceTimezone,
 } from "@/app/lib/utils";
 import { useRouter } from "next/navigation";
+import { LoggedKindsPicker } from "../LoggedKindsPicker";
+import {
+  DEFAULT_LOGGED_KINDS,
+  type LoggedKind,
+} from "@/app/lib/loggedKinds";
 import { rotateVillageLinkAfterRemove } from "@/app/lib/rotateVillageAfterRemove";
 
 const PRIVACY_POLICY_URL = "https://takesavillage.co/privacy";
@@ -54,7 +59,8 @@ export type SettingsView =
   | "export"
   | "reminders"
   | "caregivers"
-  | "share";
+  | "share"
+  | "logged";
 
 interface SettingsTabProps {
   secretLink: string;
@@ -91,6 +97,8 @@ interface SettingsTabProps {
     mode?: "fixed" | "interval";
     intervalHours?: number;
   };
+  /** Unset = never picked in setup (usual three, pump follows reminders). */
+  loggedKinds?: LoggedKind[];
   openView?: SettingsView | null;
   /** SSO owner of this village — gates admin settings. */
   viewerIsOwner?: boolean;
@@ -115,6 +123,7 @@ export function SettingsTab({
   reminderMode,
   reminderSchedule,
   pumpSchedule,
+  loggedKinds,
   openView,
   viewerIsOwner = false,
   onScrollToTop,
@@ -149,6 +158,9 @@ export function SettingsTab({
   const removeCaregiver = useMutation(api.trackers.removeCaregiver);
   const regenerateSecret = useMutation(api.trackers.regenerateSecret);
   const updateTimezone = useMutation(api.trackers.updateTimezone);
+  const updateLoggedKinds = useMutation(api.trackers.updateLoggedKinds);
+  const [kindsDraft, setKindsDraft] = useState<LoggedKind[] | null>(null);
+  const [kindsBusy, setKindsBusy] = useState(false);
   const deleteAccount = useMutation(api.accountDeletion.deleteAccount);
 
   const villageTimezone =
@@ -300,6 +312,78 @@ export function SettingsTab({
             })}
           </div>
         )}
+      </div>
+    );
+  }
+
+  if (view === "logged" && isAdmin) {
+    const current: LoggedKind[] =
+      kindsDraft ??
+      loggedKinds ??
+      (pumpSchedule?.enabled
+        ? [...DEFAULT_LOGGED_KINDS, "pump"]
+        : DEFAULT_LOGGED_KINDS);
+    return (
+      <div className="p-4">
+        <button
+          type="button"
+          onClick={() => {
+            setKindsDraft(null);
+            setView("menu");
+          }}
+          className="mb-3 text-sm font-semibold text-terracotta flex items-center gap-1"
+        >
+          {t("backToSettings")}
+        </button>
+        <p className="section-label">{t("settingsLoggedKinds")}</p>
+        <p className="text-sm text-muted mb-4 -mt-2">
+          {t("setupLoggingHint")}
+        </p>
+        {adminError && (
+          <div className="mb-3 rounded-xl border border-[#e8b4b4] bg-[#fdf0f0] px-3 py-2 text-sm text-[#9b3b3b]">
+            {adminError}
+          </div>
+        )}
+        {adminMessage && (
+          <div className="mb-3 rounded-xl border border-secondary/30 bg-secondary-light px-3 py-2 text-sm text-secondary">
+            {adminMessage}
+          </div>
+        )}
+        <LoggedKindsPicker
+          value={current}
+          onChange={(next) => {
+            setAdminMessage(null);
+            setKindsDraft(next);
+          }}
+          disabled={kindsBusy}
+        />
+        <button
+          type="button"
+          className="btn-primary mt-4"
+          disabled={kindsBusy || current.length === 0}
+          onClick={async () => {
+            setAdminError(null);
+            setAdminMessage(null);
+            setKindsBusy(true);
+            try {
+              await updateLoggedKinds({
+                secretLink,
+                actingCaregiverName: selectedCaregiver,
+                loggedKinds: current,
+              });
+              setKindsDraft(null);
+              setAdminMessage(t("settingsLoggedKindsSaved"));
+            } catch (err) {
+              setAdminError(
+                err instanceof Error ? err.message : t("setupCreateFailed")
+              );
+            } finally {
+              setKindsBusy(false);
+            }
+          }}
+        >
+          {t("saveChanges")}
+        </button>
       </div>
     );
   }
@@ -659,6 +743,13 @@ export function SettingsTab({
       icon: <IconWarning size={20} className="text-warning" />,
       label: t("supplyAlerts"),
       description: t("supplyAlertsDesc"),
+    },
+    {
+      id: "logged",
+      icon: <IconSettings size={20} className="text-terracotta" />,
+      label: t("settingsLoggedKinds"),
+      description: t("settingsLoggedKindsDesc"),
+      adminOnly: true,
     },
     {
       id: "share",

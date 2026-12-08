@@ -12,6 +12,7 @@ import { DueSoonCard } from "../DueSoonCard";
 import { GetAppBanner } from "../GetAppBanner";
 import { Doc, Id } from "@/convex/_generated/dataModel";
 import { useLanguage } from "@/app/lib/i18n/LanguageProvider";
+import type { KindVisibility } from "@/app/lib/loggedKinds";
 
 interface HomeTabProps {
   secretLink: string;
@@ -22,7 +23,7 @@ interface HomeTabProps {
   timezone?: string;
   lastFeed?: Doc<"feedEntries"> | null;
   lastDiaper?: Doc<"diaperEntries"> | null;
-  pumpScheduleEnabled?: boolean;
+  kindVisibility: KindVisibility;
   onViewAllHistory?: () => void;
   onOpenMilestones?: () => void;
   onOpenSettings?: () => void;
@@ -36,7 +37,7 @@ export function HomeTab({
   birthDate,
   photoStorageId,
   timezone,
-  pumpScheduleEnabled,
+  kindVisibility,
   onQuickLog,
 }: HomeTabProps) {
   const { t } = useLanguage();
@@ -52,7 +53,7 @@ export function HomeTab({
         secretLink={secretLink}
         selectedCaregiver={selectedCaregiver}
         babyName={babyName}
-        pumpScheduleEnabled={pumpScheduleEnabled}
+        kindVisibility={kindVisibility}
         detail
         onBack={() => setShowDueDetail(false)}
         onOpenKind={(kind, mode) => {
@@ -101,7 +102,7 @@ export function HomeTab({
           secretLink={secretLink}
           selectedCaregiver={selectedCaregiver}
           timezone={timezone}
-          showPump={!!pumpScheduleEnabled}
+          kindVisibility={kindVisibility}
           fillHeight
           onSelect={(cat: HomeTileCategory) => setCategory(cat)}
           onQuickLog={
@@ -116,7 +117,7 @@ export function HomeTab({
         secretLink={secretLink}
         selectedCaregiver={selectedCaregiver}
         babyName={babyName}
-        pumpScheduleEnabled={pumpScheduleEnabled}
+        kindVisibility={kindVisibility}
         onOpenDetail={() => setShowDueDetail(true)}
       />
     </div>

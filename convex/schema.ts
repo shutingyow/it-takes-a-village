@@ -37,6 +37,13 @@ const reminderScheduleValidator = v.object({
   slots: v.array(scheduleSlotValidator),
 });
 
+const loggedKindValidator = v.union(
+  v.literal("feed"),
+  v.literal("diaper"),
+  v.literal("sleep"),
+  v.literal("pump")
+);
+
 const diaperColourValidator = v.union(
   v.literal("yellow"),
   v.literal("green"),
@@ -117,6 +124,11 @@ export default defineSchema({
     reminderSchedule: v.optional(reminderScheduleValidator),
     medicationReminders: v.optional(v.array(medicationReminderValidator)),
     pumpSchedule: v.optional(pumpScheduleValidator),
+    /**
+     * What this village logs (set in new-village setup). Unset = legacy
+     * behaviour: feed, diaper and sleep shown; pump follows pumpSchedule.enabled.
+     */
+    loggedKinds: v.optional(v.array(loggedKindValidator)),
     /**
      * Live feed timer shared across caregivers (Lock Screen + due banners).
      * Cleared when the feed is saved or the timer is reset.
