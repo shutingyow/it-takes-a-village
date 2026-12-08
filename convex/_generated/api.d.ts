@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as ResendOTPPasswordReset from "../ResendOTPPasswordReset.js";
 import type * as accountDeletion from "../accountDeletion.js";
 import type * as activityEntries from "../activityEntries.js";
 import type * as apns from "../apns.js";
@@ -55,6 +56,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  ResendOTPPasswordReset: typeof ResendOTPPasswordReset;
   accountDeletion: typeof accountDeletion;
   activityEntries: typeof activityEntries;
   apns: typeof apns;

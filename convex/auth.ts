@@ -2,6 +2,7 @@ import Apple from "@auth/core/providers/apple";
 import Google from "@auth/core/providers/google";
 import { Password } from "@convex-dev/auth/providers/Password";
 import { convexAuth } from "@convex-dev/auth/server";
+import { ResendOTPPasswordReset } from "./ResendOTPPasswordReset";
 
 /**
  * Apple + Google OAuth + email/password via Convex Auth.
@@ -10,19 +11,21 @@ import { convexAuth } from "@convex-dev/auth/server";
  * - AUTH_GOOGLE_ID, AUTH_GOOGLE_SECRET
  * - AUTH_APPLE_ID (Services ID), AUTH_APPLE_SECRET (JWT, max 6 months)
  * - SITE_URL (e.g. https://takesavillage.co)
+ * - AUTH_RESEND_KEY, AUTH_RESEND_FROM (password reset emails via Resend)
  *
  * Callbacks:
  * - {CONVEX_SITE_URL}/api/auth/callback/google
  * - {CONVEX_SITE_URL}/api/auth/callback/apple
  *
- * Password accounts work in-app (no OAuth browser). Reset/verify email can be
- * added later via Password({ reset, verify }).
+ * Password accounts work in-app (no OAuth browser). Password reset sends an
+ * 8-digit code (and a /reset-password link) by email via Resend.
  */
 const NATIVE_AUTH_SCHEME = "ittakesavillage://";
 
 export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
   providers: [
     Password({
+      reset: ResendOTPPasswordReset,
       profile(params) {
         const email = String(params.email ?? "")
           .trim()

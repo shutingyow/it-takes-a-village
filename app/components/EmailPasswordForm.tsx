@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { useLanguage } from "@/app/lib/i18n/LanguageProvider";
 import type { TranslationKey } from "@/app/lib/i18n/en";
 import { cn } from "@/app/lib/utils";
+import { PasswordResetForm } from "./PasswordResetForm";
 
 type Flow = "signIn" | "signUp";
 
@@ -50,6 +51,7 @@ export function EmailPasswordForm({
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [resetting, setResetting] = useState(false);
 
   const setBusyState = (next: boolean) => {
     setBusy(next);
@@ -86,6 +88,16 @@ export function EmailPasswordForm({
   };
 
   const locked = disabled || busy;
+
+  if (resetting) {
+    return (
+      <PasswordResetForm
+        initialEmail={email.trim()}
+        onBack={() => setResetting(false)}
+        onDone={() => setResetting(false)}
+      />
+    );
+  }
 
   return (
     <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
@@ -155,6 +167,20 @@ export function EmailPasswordForm({
           required
         />
       </label>
+
+      {flow === "signIn" ? (
+        <button
+          type="button"
+          disabled={locked}
+          onClick={() => {
+            setError(null);
+            setResetting(true);
+          }}
+          className="text-sm font-semibold text-primary min-h-11 touch-manipulation"
+        >
+          {t("forgotPassword")}
+        </button>
+      ) : null}
 
       {/* Convex Auth Password provider reads this from FormData */}
       <input type="hidden" name="flow" value={flow} />
