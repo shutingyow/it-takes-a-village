@@ -51,8 +51,8 @@ export default function SupportPage() {
           </p>
           <p>
             <strong>Sign-in stuck or wrong page?</strong> Close the sign-in
-            sheet, return to the app, and try again on Wi‑Fi. Update to the
-            latest TestFlight or App Store build if you have one.
+            sheet, return to the app, and try again on Wi‑Fi. If there’s an app
+            update in the App Store, install it.
           </p>
           <p>
             <strong>Something looks wrong in the log?</strong> Entries can be

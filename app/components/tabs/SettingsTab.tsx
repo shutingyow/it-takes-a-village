@@ -33,7 +33,8 @@ import {
 import { useRouter } from "next/navigation";
 import { LoggedKindsPicker } from "../LoggedKindsPicker";
 import {
-  DEFAULT_LOGGED_KINDS,
+  ALL_LOGGED_KINDS,
+  resolveKindVisibility,
   type LoggedKind,
 } from "@/app/lib/loggedKinds";
 import { rotateVillageLinkAfterRemove } from "@/app/lib/rotateVillageAfterRemove";
@@ -317,12 +318,10 @@ export function SettingsTab({
   }
 
   if (view === "logged" && isAdmin) {
+    // Ticks match what Home shows right now, including pump via its reminders.
+    const visible = resolveKindVisibility(loggedKinds, pumpSchedule?.enabled);
     const current: LoggedKind[] =
-      kindsDraft ??
-      loggedKinds ??
-      (pumpSchedule?.enabled
-        ? [...DEFAULT_LOGGED_KINDS, "pump"]
-        : DEFAULT_LOGGED_KINDS);
+      kindsDraft ?? ALL_LOGGED_KINDS.filter((kind) => visible[kind]);
     return (
       <div className="p-4">
         <button
@@ -374,9 +373,8 @@ export function SettingsTab({
               setKindsDraft(null);
               setAdminMessage(t("settingsLoggedKindsSaved"));
             } catch (err) {
-              setAdminError(
-                err instanceof Error ? err.message : t("setupCreateFailed")
-              );
+              console.error("Saving what to log failed", err);
+              setAdminError(t("settingsLoggedKindsError"));
             } finally {
               setKindsBusy(false);
             }

@@ -49,6 +49,8 @@ const TIMED_KINDS: TimedKind[] = ["feed", "sleep", "pump"];
 const MEMBER_ROWS = 2;
 const DEFAULT_FEED_HOURS = "2.5";
 const DEFAULT_AWAKE_HOURS = "1.5";
+/** Matches the server’s lower bound for birth dates. */
+const MIN_BIRTH_DATE = "1990-01-01";
 
 function todayIso(): string {
   const d = new Date();
@@ -173,6 +175,19 @@ export function VillageSetup() {
   };
 
   // ── Card 1 ──────────────────────────────────────────────────────────────
+  const saveBaby = () => {
+    // A typed date can ignore the picker limits, and there is no way back to
+    // this card if the server rejects it when the village is created.
+    if (
+      birthDate &&
+      (birthDate < MIN_BIRTH_DATE || birthDate > todayIso())
+    ) {
+      setError(t("setupBirthdayInvalid"));
+      return;
+    }
+    goNext();
+  };
+
   const skipBaby = () => {
     setBabyName("");
     setBirthDate("");
@@ -219,7 +234,7 @@ export function VillageSetup() {
       else goNext();
     } catch (err) {
       console.error("Village setup: create failed", err);
-      setError(err instanceof Error ? err.message : t("setupCreateFailed"));
+      setError(t("setupCreateFailed"));
     } finally {
       setBusy(false);
     }
@@ -250,7 +265,8 @@ export function VillageSetup() {
       // Card 4 drops out of the list when only diapers are picked.
       goNext();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("setupRemindError"));
+      console.error("Village setup: saving what to log failed", err);
+      setError(t("setupRemindError"));
     } finally {
       setBusy(false);
     }
@@ -327,8 +343,15 @@ export function VillageSetup() {
           sleep: "nap",
           pump: "pump",
         };
+        // Count a time still sitting in the input, even if “Add time” wasn’t tapped.
+        const picked = (kind: TimedKind): string[] => {
+          if (!timedKinds.includes(kind)) return [];
+          const draft = timeDrafts[kind];
+          const all = draft ? [...times[kind], draft] : times[kind];
+          return Array.from(new Set(all)).sort();
+        };
         const slots: ScheduleSlot[] = timedKinds.flatMap((kind) =>
-          times[kind].map((time) => ({
+          picked(kind).map((time) => ({
             id: `slot-${kind}-${time.replace(":", "")}`,
             time,
             label: kindLabel(kind),
@@ -340,14 +363,14 @@ export function VillageSetup() {
           return;
         }
         const schedule = normalizeReminderSchedule({ slots });
-        const pumpTimes = times.pump;
+        const pumpTimes = picked("pump");
         await updateSettings({
           secretLink: created.secretLink,
           actingCaregiverName: created.ownerName,
           reminderMode: "schedule",
           reminderSchedule: schedule,
-          feedRemindersEnabled: hasFeed && times.feed.length > 0,
-          napRemindersEnabled: hasSleep && times.sleep.length > 0,
+          feedRemindersEnabled: picked("feed").length > 0,
+          napRemindersEnabled: picked("sleep").length > 0,
           ...(hasPump
             ? {
                 pumpSchedule: {
@@ -367,7 +390,8 @@ export function VillageSetup() {
       }
       goNext();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("setupRemindError"));
+      console.error("Village setup: saving timing failed", err);
+      setError(t("setupRemindError"));
     } finally {
       setBusy(false);
     }
@@ -481,12 +505,13 @@ export function VillageSetup() {
           id="setup-birthday"
           type="date"
           value={birthDate}
+          min={MIN_BIRTH_DATE}
           max={todayIso()}
           onChange={(e) => setBirthDate(e.target.value)}
           className="input-field w-full min-w-0 max-w-full box-border"
         />
       </div>
-      {nextButton(t("setupNext"), goNext)}
+      {nextButton(t("setupNext"), saveBaby)}
       {skipButton(skipBaby)}
     </>
   );

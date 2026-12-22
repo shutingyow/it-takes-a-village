@@ -88,6 +88,9 @@ export default function Home() {
       setJoinPath("parent");
     } else {
       setJoinPath("choose");
+      // Otherwise the next account to sign in lands in setup, even if it
+      // already has a village.
+      setShowCreateForm(false);
     }
   }, [isAuthenticated, authLoading]);
 

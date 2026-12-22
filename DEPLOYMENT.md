@@ -43,7 +43,7 @@ npx convex env set AUTH_RESEND_KEY 're_...' --prod
 npx convex env set AUTH_RESEND_FROM 'It Takes A Village <noreply@takesavillage.co>' --prod
 ```
 
-`AUTH_RESEND_FROM` must be on a domain verified in Resend (add the DNS records Resend gives you for `takesavillage.co`). `SITE_URL` (already set) is used for the link. Without `AUTH_RESEND_KEY` no email is sent.
+`AUTH_RESEND_FROM` must be on a domain verified in Resend (add the DNS records Resend gives you for `takesavillage.co`). `SITE_URL` (already set) is used for the link. Without `AUTH_RESEND_KEY` no email is sent, and the sign-in form hides **Forgot password?**.
 
 ## Day boundary (summaries & Insights)
 
@@ -100,7 +100,7 @@ vercel link
 vercel deploy --prod --yes
 ```
 
-Or connect GitHub in the Vercel dashboard for automatic deploys on push.
+Pushing `master` also deploys (see **Releasing** below).
 
 ## Verify build locally
 
@@ -113,22 +113,14 @@ NEXT_PUBLIC_CONVEX_URL=https://zealous-hound-234.convex.cloud npm run build
 - **Repository:** https://github.com/shutingyow/it-takes-a-village
 - **Default branch:** `master`
 
-### Connect GitHub to Vercel (manual step)
+Vercel is connected to this repository, with `master` as the production branch.
 
-The initial CLI deploy could not auto-link the GitHub repo. To enable preview/production deploys on push:
+## Releasing
 
-1. Open https://vercel.com/shuting-yow-s-projects/it-takes-a-village/settings/git
-2. Connect `shutingyow/it-takes-a-village`
-3. Set production branch to `master`
-4. Add `NEXT_PUBLIC_CONVEX_URL` for **Preview** (all branches) with the production Convex URL above
-
-## Push uncommitted work
-
-Local changes are not yet on GitHub. When ready:
+Pushing `master` deploys the frontend to production through Vercel. Deploy Convex **first**, so the new pages don't call functions that aren't there yet:
 
 ```bash
-git add .
-git commit -m "Your message"
+npx convex deploy --yes
 git push origin master
 ```
 

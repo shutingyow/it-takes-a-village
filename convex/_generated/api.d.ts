@@ -40,6 +40,7 @@ import type * as milestones from "../milestones.js";
 import type * as milkStash from "../milkStash.js";
 import type * as momentEntries from "../momentEntries.js";
 import type * as notes from "../notes.js";
+import type * as passwordReset from "../passwordReset.js";
 import type * as pumpEntries from "../pumpEntries.js";
 import type * as pushRegistrations from "../pushRegistrations.js";
 import type * as reminders from "../reminders.js";
@@ -88,6 +89,7 @@ declare const fullApi: ApiFromModules<{
   milkStash: typeof milkStash;
   momentEntries: typeof momentEntries;
   notes: typeof notes;
+  passwordReset: typeof passwordReset;
   pumpEntries: typeof pumpEntries;
   pushRegistrations: typeof pushRegistrations;
   reminders: typeof reminders;

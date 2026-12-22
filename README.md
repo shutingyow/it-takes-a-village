@@ -6,7 +6,7 @@ A shared caregiver log for tracking feeds, sleep, diapers, pumping, health, note
 
 - **Quick logging** — Feed, sleep, diaper, and pump entries with modal forms
 - **Live status** — See when baby last ate, slept, or had a diaper change
-- **Due reminders** — In-app feed and medication due indicators (interval-based, no push required)
+- **Due reminders** — Feed, nap and pump reminders, in the app and as iPhone notifications or Lock Screen timers
 - **Weekly stats** — Feeds-per-day and sleep charts for the last 7 days
 - **Data export** — CSV download, clipboard copy, and printable summary for pediatrician visits
 - **Growth tracking** — Weight (kg), height (cm), and head circumference (cm) in one Growth log
@@ -78,27 +78,23 @@ On each device, the app remembers:
 | `lastVisitedTracker` | Last tracker URL visited — powers **Continue with [baby name]** on the landing page |
 | `caregiver:<secret-link>` | Which caregiver you selected, scoped per tracker (so multiple families on one phone don’t clash) |
 
-Caregiver choice is **not** synced across devices; each caregiver picks their name when they open the link.
+Caregiver choice is **not** synced across devices. A personal invite link sets the caregiver on that phone.
 
 ## Multiple families
 
-Each **Create tracker** on the landing page creates a **new, isolated family**:
+Each village is a **separate, isolated family**:
 
-1. A unique 16-character secret link is generated (`nanoid`)
-2. Optional baby name personalizes the tracker header (e.g. “Emma’s Village”)
-3. Caregiver names are stored on that tracker only
+1. The parent signs in (Apple, Google or email) and creates the village
+2. A unique 16-character secret link is generated (`nanoid`)
+3. Caregiver names are stored on that village only
 4. Send each caregiver their own invite link from **Settings → Share link & QR**, and only to people who should see that baby’s log
-
-There is no account system. Isolation is by secret link: if you have the link, you have access to that family’s data.
 
 ### Security model (by design)
 
-- **No login** — Access is gated by the unguessable secret link in the URL
-- **Link = key** — Anyone with the link can read and write that tracker’s data
-- **Do not share links publicly** — Treat them like passwords
-- **Regenerate** — `trackers.regenerateSecret` can invalidate an old link if it leaks (UI for this can be added later)
-
-> **Note:** Mutations accept a `trackerId` directly. In practice, clients only obtain `trackerId` after resolving a valid secret link. A party who already knows a `trackerId` could call the API without the link. For a no-login app, the secret link is the intended access boundary; stronger guarantees would require passing and verifying the secret on every mutation.
+- **Owner sign-in** — Only the signed-in owner can manage caregivers and village details
+- **Caregivers need no account** — They open their personal invite link
+- **Link = key** — The secret link is what protects a family’s log, so treat links like passwords and don’t post them publicly
+- **Rotating the link** — Removing a caregiver can make a new village link, so the old one stops working
 
 ## Stack
 
@@ -106,11 +102,11 @@ There is no account system. Isolation is by secret link: if you have the link, y
 - Convex (backend + real-time)
 - Tailwind CSS 4
 
-## Reminders (in-app MVP)
+## Reminders
 
-Feed and medication reminders are **interval-based** and shown on the Home tab when approaching or overdue:
+Set up in **Settings → Reminders**, or during new-village setup:
 
-- Admins configure `feedIntervalHours` (default 2.5h) and optional medication schedules in **More → Reminders**
-- Due times are computed from the last feed log or last matching medication entry
-- Soft amber when within 30 minutes of due; soft red when overdue
-- No push notifications in this MVP — caregivers see status when they open the app
+- By interval (feeds, time awake between naps, pumps) or by a daily schedule
+- Home shows what is coming up or overdue
+- On iPhone: notifications before something is due, Lock Screen timers, or both
+- Notifications count from the last entry logged, including when a village uses a schedule

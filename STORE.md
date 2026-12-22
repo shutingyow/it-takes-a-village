@@ -73,15 +73,26 @@ Answer the ASC questionnaire honestly; adjust if Apple’s form wording differs.
 
 ## Screenshot shot list (capture on TestFlight)
 
-Use a physical iPhone (6.7" required; add 6.5"/5.5" if ASC asks). Prefer clean demo data.
+Canvas 1206 × 2622 px (use 1320 × 2868 if App Store Connect rejects it). Background `#FAF8F5`, headline `#3D3530` near the top. Export PNG, no transparency. Shots 1–3 matter most. Shots 8–10 can go in any order.
 
-1. **Today** — home grid with age subtitle, a few recent cards  
-2. **Sleep** — live nap in progress + **End sleep now** path visible if possible  
-3. **Log** — feed or sleep bottom sheet mid-flow  
-4. **Reports / Insights** — daily or weekly summary  
-5. **Settings** — caregivers / signing in as owner (no secrets on screen)
+| # | Screen | Headline | Subtitle |
+|---|--------|----------|----------|
+| 1 | Home | One log for everyone who helps | Feeds, sleep, diapers, pumps |
+| 2 | Settings → Share link & QR | Each caregiver gets their own link | No sign-in needed |
+| 3 | Feed log sheet | Log a feed in a few taps | |
+| 4 | Today, timeline view | See what happened today | Feeds, naps and diapers by time |
+| 5 | Lock Screen timers | Time since last feed, on your Lock Screen | |
+| 6 | Weekly | The week at a glance | Feeds and sleep, last 7 days |
+| 7 | Profile menu | Notes, growth and health in one place | |
+| 8 | Growth, weight chart | Track weight, height and head size | Logged by anyone helping |
+| 9 | Milk stash overview (total and bag count) | Keep track of frozen milk | Bags, amounts and dates |
+| 10 | Schedule, with the NOW line | Set the day’s schedule | Reminders follow from it |
 
-Avoid real baby names/photos you don’t want public; use a demo village if needed.
+Before using shot 10: notifications currently count from the last entry logged, not from the schedule times.
+
+Capture: light mode, 9:41, full battery and signal. Use a demo village (no real names, photos or invite links).
+
+The iOS project still includes iPad, so App Store Connect will also ask for a 13" iPad shot unless the app is switched to iPhone-only.
 
 ---
 

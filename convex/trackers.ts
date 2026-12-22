@@ -671,7 +671,9 @@ export const updateBirthDate = mutation({
 
 /**
  * Admin only — which activities this village logs. Home tiles and the Log
- * sheet hide the rest. At least one kind is required.
+ * sheet hide the rest. At least one kind is required. Reminders for a kind
+ * turn off when it is removed, so nobody is nudged about something they can
+ * no longer see.
  */
 export const updateLoggedKinds = mutation({
   args: {
@@ -690,7 +692,25 @@ export const updateLoggedKinds = mutation({
     if (unique.length === 0) {
       throw new Error("Pick at least one thing to log");
     }
-    await ctx.db.patch(tracker._id, { loggedKinds: unique });
+    // Unset means the legacy view: feed, diaper and sleep.
+    const before = tracker.loggedKinds ?? ["feed", "diaper", "sleep"];
+    const removed = (kind: "feed" | "sleep") =>
+      before.includes(kind) && !unique.includes(kind);
+    const restored = (kind: "feed" | "sleep") =>
+      !before.includes(kind) && unique.includes(kind);
+    const pump = tracker.pumpSchedule;
+
+    await ctx.db.patch(tracker._id, {
+      loggedKinds: unique,
+      ...(removed("feed") ? { feedRemindersEnabled: false } : {}),
+      ...(restored("feed") ? { feedRemindersEnabled: true } : {}),
+      ...(removed("sleep") ? { napRemindersEnabled: false } : {}),
+      ...(restored("sleep") ? { napRemindersEnabled: true } : {}),
+      // Pump shows whenever its reminders are on, so unticking it turns them off.
+      ...(pump?.enabled && !unique.includes("pump")
+        ? { pumpSchedule: { ...pump, enabled: false } }
+        : {}),
+    });
     return null;
   },
 });

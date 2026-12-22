@@ -995,6 +995,7 @@ export const translations = {
   setupBabyTitle: "What is your little one's name?",
   setupBabyNamePlaceholder: "Name",
   setupBirthdayLabel: "Birthday",
+  setupBirthdayInvalid: "Check the birthday. It can't be in the future.",
   setupOwnerTitle: "What should we call you?",
   setupOwnerPlaceholder: "Mommy (Sarah) or Dad (John)",
   setupOwnerHint: "This is the name on the log.",
@@ -1036,6 +1037,7 @@ export const translations = {
   settingsLoggedKinds: "What you log",
   settingsLoggedKindsDesc: "Feed, diapers, sleep, pump",
   settingsLoggedKindsSaved: "Saved",
+  settingsLoggedKindsError: "Couldn't save that. Try again.",
 } as const;
 
 export type TranslationKey = keyof typeof translations;

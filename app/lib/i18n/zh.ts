@@ -944,6 +944,7 @@ export const zh: Translations = {
   setupBabyTitle: "宝宝叫什么名字？",
   setupBabyNamePlaceholder: "名字",
   setupBirthdayLabel: "生日",
+  setupBirthdayInvalid: "请检查生日，不能是将来的日期。",
   setupOwnerTitle: "我们该怎么称呼你？",
   setupOwnerPlaceholder: "妈妈（Sarah）或 爸爸（John）",
   setupOwnerHint: "记录上会显示这个名字。",
@@ -984,4 +985,5 @@ export const zh: Translations = {
   settingsLoggedKinds: "记录哪些项目",
   settingsLoggedKindsDesc: "喂奶、尿布、睡眠、吸奶",
   settingsLoggedKindsSaved: "已保存",
+  settingsLoggedKindsError: "没能保存，请再试一次。",
 };
