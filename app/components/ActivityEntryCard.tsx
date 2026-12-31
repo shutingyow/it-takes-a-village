@@ -16,6 +16,11 @@ import { NotePhoto } from "./NotePhoto";
 import { Id } from "@/convex/_generated/dataModel";
 import { activityKindKey, momentPresetKey } from "@/app/lib/logKinds";
 import { SwipeableRow } from "./SwipeableRow";
+import {
+  solidsAmountText,
+  solidsExtraParts,
+  solidsTitle,
+} from "@/app/lib/solids";
 
 type TFunction = (
   key: TranslationKey,
@@ -72,11 +77,11 @@ export function ActivityEntryCard({
   onEdit,
   onDelete,
 }: ActivityEntryCardProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   const entryType = iconTypeFor(entry);
   const isSolids = entry.entryType === "feed" && entry.type === "solids";
-  const title = getTitle(entry, t);
+  const title = getTitle(entry, t, language);
   const subtitle = getSubtitle(entry, t);
   const notes = entryNotes(entry);
   const photoIds = getPhotoIds(entry);
@@ -95,7 +100,7 @@ export function ActivityEntryCard({
       </div>
       <div className="flex-1 min-w-0 pb-5 pt-0.5 pr-1">
         <div className="flex items-start justify-between gap-2">
-          <p className="text-sm font-semibold text-foreground leading-snug">
+          <p className="min-w-0 text-sm font-semibold text-foreground leading-snug break-words">
             {title}
           </p>
           {timeLabel && (
@@ -217,7 +222,11 @@ function entryNotes(entry: ActivityEntry): string | null {
   return null;
 }
 
-function getTitle(entry: ActivityEntry, t: TFunction): string {
+function getTitle(
+  entry: ActivityEntry,
+  t: TFunction,
+  language: string
+): string {
   if (entry.entryType === "feed") {
     if (entry.type === "breast") {
       const feedType = t("breastFeed");
@@ -231,8 +240,7 @@ function getTitle(entry: ActivityEntry, t: TFunction): string {
       return feedType;
     }
     if (entry.type === "solids") {
-      const food = entry.foodName?.trim();
-      return food ? `${t("solids")} · ${food}` : t("solids");
+      return solidsTitle(entry, t, language);
     }
     const milk = resolveBottleMilk(entry);
     if (milk === "formula") {
@@ -300,9 +308,9 @@ function getSubtitle(entry: ActivityEntry, t: TFunction): string | null {
   if (entry.entryType === "feed") {
     const parts: string[] = [];
     if (entry.type === "solids") {
-      if (entry.amountGrams != null && entry.amountGrams > 0) {
-        parts.push(t("amountGramsCompact", { amount: entry.amountGrams }));
-      }
+      const amount = solidsAmountText(entry, t);
+      if (amount) parts.push(amount);
+      parts.push(...solidsExtraParts(entry, t));
       return appendLoggedBy(parts, entry.caregiverName, t);
     }
     const minutes = entry.durationMinutes ?? entry.duration;

@@ -5,6 +5,11 @@ import { useLanguage } from "@/app/lib/i18n/LanguageProvider";
 import { IconFeed } from "./icons";
 import type { ActivityEntry } from "./ActivityEntryCard";
 import { SwipeableRow } from "./SwipeableRow";
+import {
+  solidsAmountText,
+  solidsExtraParts,
+  solidsTitle,
+} from "@/app/lib/solids";
 
 export type FeedActivityEntry = Extract<ActivityEntry, { entryType: "feed" }>;
 
@@ -146,14 +151,17 @@ export function FeedIntervalList({
                 ? `${t("breast")} · ${entry.side === "left" ? t("left") : t("right")}`
                 : t("breast")
               : entry.type === "solids"
-                ? entry.foodName?.trim()
-                  ? `${t("solids")} · ${entry.foodName.trim()}`
-                  : t("solids")
+                ? solidsTitle(entry, t, language)
                 : milk === "formula"
                   ? `${t("bottle")} · ${t("formula")}`
                   : milk === "breastmilk"
                     ? `${t("bottle")} · ${t("breastMilk")}`
                     : t("bottle");
+
+          const solidsAmount =
+            entry.type === "solids" ? solidsAmountText(entry, t) : null;
+          const solidsExtra =
+            entry.type === "solids" ? solidsExtraParts(entry, t).join(" · ") : "";
 
           const row = (
             <div className="flex items-start gap-2.5 min-w-0 py-1.5 px-0.5">
@@ -170,7 +178,20 @@ export function FeedIntervalList({
                 <p className="text-sm font-semibold text-foreground leading-snug break-words">
                   {timeLabel}
                 </p>
-                <p className="text-xs text-muted mt-0.5 truncate">{kind}</p>
+                <p
+                  className={
+                    entry.type === "solids"
+                      ? "text-xs text-muted mt-0.5 break-words"
+                      : "text-xs text-muted mt-0.5 truncate"
+                  }
+                >
+                  {kind}
+                </p>
+                {solidsExtra && (
+                  <p className="text-xs text-muted mt-0.5 break-words">
+                    {solidsExtra}
+                  </p>
+                )}
                 {(onEdit || onDelete) && (
                   <p className="text-[10px] text-muted/80 mt-1 sm:hidden">
                     {t("swipeHint")}
@@ -183,9 +204,9 @@ export function FeedIntervalList({
                     {formatMinutesCompact(minutes)}
                   </p>
                 )}
-                {entry.type === "solids" && entry.amountGrams != null && (
+                {solidsAmount && (
                   <p className="text-xs text-muted tabular-nums mt-0.5">
-                    {t("amountGramsCompact", { amount: entry.amountGrams })}
+                    {solidsAmount}
                   </p>
                 )}
                 {entry.type === "bottle" && entry.amount != null && (

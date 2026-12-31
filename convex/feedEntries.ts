@@ -14,8 +14,19 @@ import {
   assertPositive,
 } from "./lib/entryValidation";
 import { deleteStorageIds } from "./lib/storageCleanup";
+import {
+  SOLIDS_AMOUNT_MAX,
+  englishFoodList,
+  feedingStyleValidator,
+  normalizeFoods,
+  solidsTextureValidator,
+  solidsUnitValidator,
+  type FeedingStyle,
+  type SolidsTexture,
+  type SolidsUnit,
+} from "./lib/solids";
 import type { MutationCtx } from "./_generated/server";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 
 async function scheduleFeedPush(
   ctx: MutationCtx,
@@ -84,7 +95,61 @@ function storedAmountGrams(amountGrams: number | undefined): number | undefined 
   if (amountGrams === undefined || !Number.isFinite(amountGrams) || amountGrams <= 0) {
     return undefined;
   }
-  return Math.min(2000, Math.round(amountGrams));
+  return Math.min(SOLIDS_AMOUNT_MAX.g, Math.round(amountGrams));
+}
+
+type SolidsArgs = {
+  foodName?: string;
+  foods?: string[];
+  amountGrams?: number;
+  solidsAmount?: number;
+  solidsUnit?: SolidsUnit;
+  texture?: SolidsTexture;
+  feedingStyle?: FeedingStyle;
+};
+
+/** Stored solids fields. An amount is either grams or ml/spoonfuls/bowls. */
+function storedSolids(args: SolidsArgs): SolidsArgs {
+  const foods = normalizeFoods(args.foods);
+  let amount: number | undefined;
+  if (args.solidsUnit && args.solidsAmount !== undefined) {
+    const rounded = Math.round(args.solidsAmount * 10) / 10;
+    if (Number.isFinite(rounded) && rounded > 0) {
+      amount = Math.min(SOLIDS_AMOUNT_MAX[args.solidsUnit], rounded);
+    }
+  }
+  return {
+    foods,
+    foodName: foods ? englishFoodList(foods) : normalizeFoodName(args.foodName),
+    amountGrams:
+      amount === undefined ? storedAmountGrams(args.amountGrams) : undefined,
+    solidsAmount: amount,
+    solidsUnit: amount === undefined ? undefined : args.solidsUnit,
+    texture: args.texture,
+    feedingStyle: args.feedingStyle,
+  };
+}
+
+/**
+ * A tab opened before the newer solids fields existed sends no `foods`. Keep
+ * what it can't see instead of wiping it on edit.
+ */
+function keepUnsentSolids(
+  args: SolidsArgs,
+  existing: Doc<"feedEntries">
+): SolidsArgs {
+  if (args.foods !== undefined || existing.type !== "solids") return args;
+  const sameFood =
+    normalizeFoodName(args.foodName) === normalizeFoodName(existing.foodName);
+  const keepAmount = args.amountGrams === undefined;
+  return {
+    ...args,
+    foods: sameFood ? existing.foods : undefined,
+    solidsAmount: keepAmount ? existing.solidsAmount : undefined,
+    solidsUnit: keepAmount ? existing.solidsUnit : undefined,
+    texture: existing.texture,
+    feedingStyle: existing.feedingStyle,
+  };
 }
 
 // Create a feed entry
@@ -100,7 +165,12 @@ export const create = mutation({
     bottleMilk: v.optional(bottleMilkValidator),
     bottleTemperature: v.optional(bottleTemperatureValidator),
     foodName: v.optional(v.string()),
+    foods: v.optional(v.array(v.string())),
     amountGrams: v.optional(v.number()),
+    solidsAmount: v.optional(v.number()),
+    solidsUnit: v.optional(solidsUnitValidator),
+    texture: v.optional(solidsTextureValidator),
+    feedingStyle: v.optional(feedingStyleValidator),
     timestamp: v.number(),
     notes: v.optional(v.string()),
     photoIds: v.optional(v.array(v.id("_storage"))),
@@ -122,6 +192,7 @@ export const create = mutation({
     }
     if (args.type === "solids") {
       assertNonNegative(args.amountGrams, "Solids amount");
+      assertNonNegative(args.solidsAmount, "Solids amount");
     }
 
     const minutes =
@@ -139,9 +210,7 @@ export const create = mutation({
       bottleMilk: args.type === "bottle" ? args.bottleMilk : undefined,
       bottleTemperature:
         args.type === "bottle" ? args.bottleTemperature : undefined,
-      foodName: args.type === "solids" ? normalizeFoodName(args.foodName) : undefined,
-      amountGrams:
-        args.type === "solids" ? storedAmountGrams(args.amountGrams) : undefined,
+      ...(args.type === "solids" ? storedSolids(args) : {}),
       timestamp: args.timestamp,
       notes: args.notes,
       photoIds: args.photoIds,
@@ -237,7 +306,12 @@ export const update = mutation({
     bottleMilk: v.optional(bottleMilkValidator),
     bottleTemperature: v.optional(bottleTemperatureValidator),
     foodName: v.optional(v.string()),
+    foods: v.optional(v.array(v.string())),
     amountGrams: v.optional(v.number()),
+    solidsAmount: v.optional(v.number()),
+    solidsUnit: v.optional(solidsUnitValidator),
+    texture: v.optional(solidsTextureValidator),
+    feedingStyle: v.optional(feedingStyleValidator),
     timestamp: v.number(),
     notes: v.optional(v.string()),
     photoIds: v.optional(v.array(v.id("_storage"))),
@@ -260,6 +334,10 @@ export const update = mutation({
         throw new Error("Choose breast milk or formula");
       }
     }
+    if (args.type === "solids") {
+      assertNonNegative(args.amountGrams, "Solids amount");
+      assertNonNegative(args.solidsAmount, "Solids amount");
+    }
 
     const minutes =
       args.type === "solids"
@@ -277,9 +355,9 @@ export const update = mutation({
       bottleMilk: args.type === "bottle" ? args.bottleMilk : undefined,
       bottleTemperature:
         args.type === "bottle" ? args.bottleTemperature : undefined,
-      foodName: args.type === "solids" ? normalizeFoodName(args.foodName) : undefined,
-      amountGrams:
-        args.type === "solids" ? storedAmountGrams(args.amountGrams) : undefined,
+      ...(args.type === "solids"
+        ? storedSolids(keepUnsentSolids(args, existing))
+        : {}),
       timestamp: args.timestamp,
       notes: args.notes,
       photoIds: args.photoIds,

@@ -6,6 +6,7 @@ import { formatMinutesCompact, formatTime } from "@/app/lib/utils";
 import { useLanguage } from "@/app/lib/i18n/LanguageProvider";
 import type { ActivityEntry } from "./ActivityEntryCard";
 import { FeedIntervalList } from "./FeedIntervalList";
+import { solidsAmountText, solidsTitle } from "@/app/lib/solids";
 
 const DASH = "—";
 
@@ -45,7 +46,7 @@ const bodyCell =
 const notesCell = `${bodyCell} max-w-[9rem] truncate`;
 
 export function DayFeedPumpTables({ entries }: DayFeedPumpTablesProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   if (entries === undefined) {
     return <p className="text-sm text-muted mb-4">{t("loading")}</p>;
@@ -101,9 +102,7 @@ export function DayFeedPumpTables({ entries }: DayFeedPumpTablesProps) {
                       ? `${t("breast")} · ${entry.side === "left" ? t("left") : t("right")}`
                       : t("breast")
                     : entry.type === "solids"
-                      ? entry.foodName?.trim()
-                        ? `${t("solids")} · ${entry.foodName.trim()}`
-                        : t("solids")
+                      ? solidsTitle(entry, t, language)
                       : t("bottle");
                 const milkLabel =
                   milk === "formula"
@@ -113,9 +112,7 @@ export function DayFeedPumpTables({ entries }: DayFeedPumpTablesProps) {
                       : DASH;
                 const amountLabel =
                   entry.type === "solids"
-                    ? entry.amountGrams != null
-                      ? `${entry.amountGrams} g`
-                      : DASH
+                    ? solidsAmountText(entry, t) ?? DASH
                     : entry.amount != null
                       ? `${entry.amount} ml`
                       : DASH;

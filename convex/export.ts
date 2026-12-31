@@ -2,6 +2,20 @@ import { v } from "convex/values";
 import { query } from "./_generated/server";
 import { verifyCaregiver } from "./lib/caregivers";
 import { resolveTrackerTimezone } from "./lib/dayBounds";
+import { englishFoodList } from "./lib/solids";
+
+const SOLIDS_UNIT_CSV = { ml: "ml", spoon: "spoonful", bowl: "bowl" } as const;
+const TEXTURE_CSV = {
+  puree: "puree",
+  mashed: "mashed",
+  lumpy: "lumpy",
+  finger: "finger_food",
+} as const;
+const FEEDING_STYLE_CSV = {
+  self: "baby_led",
+  fed: "fed_to_baby",
+  both: "both",
+} as const;
 
 const exportRowValidator = v.object({
   occurredAtUtc: v.string(),
@@ -22,6 +36,9 @@ const exportRowValidator = v.object({
   measurementSource: v.optional(v.string()),
   /** YYYY-MM-DD freeze / expression date for stash bags. */
   expressedDate: v.optional(v.string()),
+  foods: v.optional(v.string()),
+  texture: v.optional(v.string()),
+  feedingStyle: v.optional(v.string()),
   caregiverName: v.string(),
   notes: v.optional(v.string()),
   /** Short preview line for the in-app list only. */
@@ -46,6 +63,9 @@ type ExportRow = {
   stoolTexture?: string;
   measurementSource?: string;
   expressedDate?: string;
+  foods?: string;
+  texture?: string;
+  feedingStyle?: string;
   caregiverName: string;
   notes?: string;
   summary: string;
@@ -132,15 +152,40 @@ export const getData = query({
               ? "breastmilk"
               : undefined
           : undefined;
+      const isSolids = e.type === "solids";
+      const foods = !isSolids
+        ? undefined
+        : e.foods?.length
+          ? englishFoodList(e.foods)
+          : e.foodName;
+      const solidsAmount = e.amountGrams ?? e.solidsAmount;
+      const solidsUnit =
+        e.amountGrams != null
+          ? "g"
+          : e.solidsUnit
+            ? SOLIDS_UNIT_CSV[e.solidsUnit]
+            : undefined;
+      const texture =
+        isSolids && e.texture ? TEXTURE_CSV[e.texture] : undefined;
+      const feedingStyle =
+        isSolids && e.feedingStyle
+          ? FEEDING_STYLE_CSV[e.feedingStyle]
+          : undefined;
       const summary =
         e.type === "breast"
           ? `Nursing${e.side ? ` (${e.side})` : ""}${
               durationMinutes != null ? ` ${durationMinutes}min` : ""
             }`
           : e.type === "solids"
-            ? `Solids${e.foodName ? ` · ${e.foodName}` : ""}${
-                e.amountGrams != null ? ` ${e.amountGrams}g` : ""
-              }`
+            ? [
+                "Solids",
+                foods,
+                solidsAmount != null ? `${solidsAmount} ${solidsUnit}` : null,
+                texture?.replace("_", " "),
+                feedingStyle?.replace(/_/g, " "),
+              ]
+                .filter(Boolean)
+                .join(" · ")
             : `Bottle${milkType ? ` · ${milkType}` : ""}${
                 e.amount != null ? ` ${e.amount}ml` : ""
               }${durationMinutes != null ? ` ${durationMinutes}min` : ""}`;
@@ -149,13 +194,12 @@ export const getData = query({
         category: "feed",
         subcategory: e.type,
         amount:
-          e.type === "bottle"
-            ? e.amount
-            : e.type === "solids"
-              ? e.amountGrams
-              : undefined,
+          e.type === "bottle" ? e.amount : isSolids ? solidsAmount : undefined,
         unit:
-          e.type === "bottle" ? "ml" : e.type === "solids" ? "g" : undefined,
+          e.type === "bottle" ? "ml" : isSolids ? solidsUnit : undefined,
+        foods,
+        texture,
+        feedingStyle,
         durationMinutes,
         milkType,
         side: e.side,

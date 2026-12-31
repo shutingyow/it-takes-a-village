@@ -35,6 +35,7 @@ import type * as lib_feedSchedule from "../lib/feedSchedule.js";
 import type * as lib_feedSession from "../lib/feedSession.js";
 import type * as lib_feeds from "../lib/feeds.js";
 import type * as lib_pumpSchedule from "../lib/pumpSchedule.js";
+import type * as lib_solids from "../lib/solids.js";
 import type * as lib_storageCleanup from "../lib/storageCleanup.js";
 import type * as milestones from "../milestones.js";
 import type * as milkStash from "../milkStash.js";
@@ -84,6 +85,7 @@ declare const fullApi: ApiFromModules<{
   "lib/feedSession": typeof lib_feedSession;
   "lib/feeds": typeof lib_feeds;
   "lib/pumpSchedule": typeof lib_pumpSchedule;
+  "lib/solids": typeof lib_solids;
   "lib/storageCleanup": typeof lib_storageCleanup;
   milestones: typeof milestones;
   milkStash: typeof milkStash;

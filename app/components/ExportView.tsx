@@ -34,6 +34,9 @@ type ExportRow = {
   stoolTexture?: string;
   measurementSource?: string;
   expressedDate?: string;
+  foods?: string;
+  texture?: string;
+  feedingStyle?: string;
   caregiverName: string;
   notes?: string;
   summary: string;
@@ -95,6 +98,9 @@ function rowsToCsv(
     "expressed_date",
     "caregiver",
     "notes",
+    "foods",
+    "texture",
+    "feeding_style",
   ].join(",");
 
   const lines = rows.map((r) =>
@@ -118,6 +124,9 @@ function rowsToCsv(
       cell(r.expressedDate),
       cell(r.caregiverName),
       cell(r.notes),
+      cell(r.foods),
+      cell(r.texture),
+      cell(r.feedingStyle),
     ].join(",")
   );
 

@@ -13,6 +13,12 @@ import {
 import { ActivityIcon, type ActivityType } from "./icons";
 import type { ActivityEntry } from "./ActivityEntryCard";
 import { EditActivitySheet } from "./EditActivitySheet";
+import {
+  solidsAmountText,
+  solidsExtraParts,
+  solidsFoodsText,
+  type SolidsDetails,
+} from "@/app/lib/solids";
 
 type EventKind = "feed" | "diaper" | "pump" | "sleep";
 
@@ -24,6 +30,7 @@ type TimetableEvent = {
   label?: string;
   caregiverName?: string;
   tone?: "solids";
+  solids?: SolidsDetails;
 };
 
 const SOLIDS_STYLE = {
@@ -120,7 +127,7 @@ export function TodayTimetable({
   selectedCaregiver,
   timezone,
 }: TodayTimetableProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [now, setNow] = useState(() => Date.now());
   const [pendingOpen, setPendingOpen] = useState<{
     id: string;
@@ -205,6 +212,15 @@ export function TodayTimetable({
           emptyLabel={t("scheduleEmpty")}
           kindLabel={kindLabel}
           solidsLabel={t("solids")}
+          solidsDetail={(solids) => ({
+            short: [
+              solidsFoodsText(solids, t, language) || t("solids"),
+              solidsAmountText(solids, t),
+            ]
+              .filter(Boolean)
+              .join(" · "),
+            extra: solidsExtraParts(solids, t),
+          })}
           diaperLabel={(type) =>
             type === "wet"
               ? t("wet")
@@ -289,6 +305,7 @@ function DayView({
   emptyLabel,
   kindLabel,
   solidsLabel,
+  solidsDetail,
   diaperLabel,
   sleepLabel,
   interactive,
@@ -307,6 +324,7 @@ function DayView({
   emptyLabel: string;
   kindLabel: (kind: EventKind) => string;
   solidsLabel: string;
+  solidsDetail: (solids: SolidsDetails) => { short: string; extra: string[] };
   diaperLabel: (type: "wet" | "dirty" | "both") => string;
   sleepLabel: (type: "nap" | "night") => string;
   interactive: boolean;
@@ -360,8 +378,10 @@ function DayView({
                 ? SOLIDS_STYLE
                 : KIND_STYLE[event.kind];
             const isPoint = event.kind !== "sleep";
-            const detail =
-              event.kind === "diaper" &&
+            const solids = event.solids ? solidsDetail(event.solids) : null;
+            const detail = solids
+              ? solids.short
+              : event.kind === "diaper" &&
               (event.label === "wet" ||
                 event.label === "dirty" ||
                 event.label === "both")
@@ -373,6 +393,7 @@ function DayView({
             const titleParts = [
               event.tone === "solids" ? solidsLabel : kindLabel(event.kind),
               formatTime(event.startMs),
+              ...(solids ? [solids.short, ...solids.extra] : []),
               event.caregiverName ? event.caregiverName : null,
             ].filter(Boolean);
             const className = cn(

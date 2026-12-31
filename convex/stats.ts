@@ -41,6 +41,9 @@ const dayStatValidator = v.object({
   bottleCount: v.number(),
   solidsCount: v.number(),
   solidsGrams: v.number(),
+  solidsMl: v.number(),
+  solidsSpoons: v.number(),
+  solidsBowls: v.number(),
   formulaMl: v.number(),
   breastmilkMl: v.number(),
   breastDurationMinutes: v.number(),
@@ -99,6 +102,9 @@ type DayStat = {
   bottleCount: number;
   solidsCount: number;
   solidsGrams: number;
+  solidsMl: number;
+  solidsSpoons: number;
+  solidsBowls: number;
   formulaMl: number;
   breastmilkMl: number;
   breastDurationMinutes: number;
@@ -151,6 +157,8 @@ function buildDayStat(
     type: string;
     amount?: number;
     amountGrams?: number;
+    solidsAmount?: number;
+    solidsUnit?: "ml" | "spoon" | "bowl";
     bottleMilk?: "formula" | "breastmilk";
     notes?: string;
     durationMinutes?: number;
@@ -180,6 +188,8 @@ function buildDayStat(
   let bottleCount = 0;
   let solidsCount = 0;
   let solidsGrams = 0;
+  // Each unit totals on its own; spoonfuls and bowls are never turned into grams.
+  const solidsByUnit = { ml: 0, spoon: 0, bowl: 0 };
   let breastDurationMinutes = 0;
   for (const feed of dayFeeds) {
     if (feed.type === "breast") {
@@ -198,6 +208,9 @@ function buildDayStat(
         Number.isFinite(feed.amountGrams)
       ) {
         solidsGrams += feed.amountGrams;
+      }
+      if (feed.solidsUnit && feed.solidsAmount != null && feed.solidsAmount > 0) {
+        solidsByUnit[feed.solidsUnit] += feed.solidsAmount;
       }
     }
 
@@ -287,6 +300,9 @@ function buildDayStat(
     bottleCount,
     solidsCount,
     solidsGrams,
+    solidsMl: solidsByUnit.ml,
+    solidsSpoons: Math.round(solidsByUnit.spoon * 10) / 10,
+    solidsBowls: Math.round(solidsByUnit.bowl * 10) / 10,
     formulaMl,
     breastmilkMl,
     breastDurationMinutes,
@@ -315,6 +331,9 @@ function emptyDayStat(dateKey: string, timeZone: string): DayStat {
     bottleCount: 0,
     solidsCount: 0,
     solidsGrams: 0,
+    solidsMl: 0,
+    solidsSpoons: 0,
+    solidsBowls: 0,
     formulaMl: 0,
     breastmilkMl: 0,
     breastDurationMinutes: 0,

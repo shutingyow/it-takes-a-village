@@ -23,6 +23,9 @@ import { EntryPhotoField } from "../EntryPhotoField";
 import { EntryTimeField } from "../EntryTimeField";
 import { EntryWhenFields } from "../EntryWhenFields";
 import { FeedTimer } from "../FeedTimer";
+import { SolidsFields } from "../SolidsFields";
+import { matchFood, type SolidsUnitChoice } from "@/app/lib/solids";
+import type { FeedingStyle, SolidsTexture } from "@/convex/lib/solids";
 import type { ActivityEntry } from "../ActivityEntryCard";
 import { LoggedByHint } from "../LoggedByHint";
 import {
@@ -51,7 +54,6 @@ interface FeedModalProps {
 type BottleMilk = "formula" | "breastmilk";
 
 const MAX_DURATION_MINUTES = 24 * 60;
-const MAX_SOLIDS_GRAMS = 2000;
 
 function initialFeedStep(
   secretLink: string,
@@ -213,11 +215,27 @@ export function FeedModal({
       ? inferBottleMilk(editEntry)
       : undefined
   );
-  const [foodName, setFoodName] = useState(editEntry?.foodName ?? "");
-  const [amountGrams, setAmountGrams] = useState<number | null>(() => {
-    const grams = editEntry?.amountGrams;
-    return grams && grams > 0 ? grams : null;
+  const [foods, setFoods] = useState<string[]>(() => {
+    if (editEntry?.foods?.length) return editEntry.foods;
+    // Older entries have one typed food name.
+    const name = editEntry?.foodName?.trim();
+    return name ? [matchFood(name)] : [];
   });
+  const [foodDraft, setFoodDraft] = useState("");
+  const [solidsUnit, setSolidsUnit] = useState<SolidsUnitChoice>(
+    editEntry?.solidsUnit ?? "g"
+  );
+  const [solidsAmount, setSolidsAmount] = useState(() => {
+    const amount = editEntry?.solidsAmount ?? editEntry?.amountGrams;
+    return amount && amount > 0 ? String(amount) : "";
+  });
+  const [texture, setTexture] = useState<SolidsTexture | undefined>(
+    editEntry?.texture
+  );
+  const [feedingStyle, setFeedingStyle] = useState<FeedingStyle | undefined>(
+    editEntry?.feedingStyle
+  );
+  const hasFood = foods.length > 0 || Boolean(foodDraft.trim());
   const [notes, setNotes] = useState(editEntry?.notes ?? "");
   const [photoIds, setPhotoIds] = useState<Id<"_storage">[]>(
     editEntry?.photoIds ?? []
@@ -384,7 +402,7 @@ export function FeedModal({
       alert(t("selectBottleMilk"));
       return;
     }
-    if (feedType === "solids" && !foodName.trim()) {
+    if (feedType === "solids" && !hasFood) {
       alert(t("selectSolidsFood"));
       return;
     }
@@ -400,6 +418,14 @@ export function FeedModal({
         return;
       }
     }
+
+    // Count text still sitting in "Something else" even if Add wasn't tapped.
+    const draft = foodDraft.trim() ? matchFood(foodDraft) : null;
+    const allFoods =
+      draft && !foods.some((f) => f.toLowerCase() === draft.toLowerCase())
+        ? [...foods, draft]
+        : foods;
+    const amountNumber = Number(solidsAmount) || undefined;
 
     setIsSubmitting(true);
     try {
@@ -426,9 +452,17 @@ export function FeedModal({
               : breastDuration,
         amount: feedType === "bottle" ? amount : undefined,
         bottleMilk: feedType === "bottle" ? bottleMilk : undefined,
-        foodName: feedType === "solids" ? foodName.trim() : undefined,
-        amountGrams:
-          feedType === "solids" ? amountGrams ?? undefined : undefined,
+        ...(feedType === "solids"
+          ? {
+              foods: allFoods,
+              amountGrams: solidsUnit === "g" ? amountNumber : undefined,
+              solidsAmount: solidsUnit === "g" ? undefined : amountNumber,
+              solidsUnit:
+                solidsUnit === "g" || !amountNumber ? undefined : solidsUnit,
+              texture,
+              feedingStyle,
+            }
+          : {}),
         timestamp:
           feedType === "breast" || feedType === "bottle"
             ? resolvedStart
@@ -948,63 +982,20 @@ export function FeedModal({
 
             {feedType === "solids" && (
               <>
-                <div>
-                  <label htmlFor="solids-food" className="label-field">
-                    {t("solidsFoodLabel")}
-                  </label>
-                  <input
-                    id="solids-food"
-                    type="text"
-                    value={foodName}
-                    onChange={(e) => setFoodName(e.target.value)}
-                    placeholder={t("solidsFoodPlaceholder")}
-                    className="input-field"
-                    autoComplete="off"
-                  />
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <label htmlFor="solids-grams" className="label-field mb-0">
-                      {t("solidsAmountOptional")}
-                    </label>
-                    {amountGrams != null && (
-                      <button
-                        type="button"
-                        onClick={() => setAmountGrams(null)}
-                        className="min-h-11 px-2 text-xs font-semibold text-terracotta touch-manipulation"
-                      >
-                        {t("clearDuration")}
-                      </button>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-3 min-w-0">
-                    <input
-                      id="solids-grams"
-                      type="text"
-                      inputMode="numeric"
-                      pattern="[0-9]*"
-                      autoComplete="off"
-                      placeholder="—"
-                      value={amountGrams ?? ""}
-                      onChange={(e) => {
-                        const digits = e.target.value.replace(/\D/g, "");
-                        if (digits === "") {
-                          setAmountGrams(null);
-                          return;
-                        }
-                        const parsed = Number.parseInt(digits, 10);
-                        if (!Number.isFinite(parsed) || parsed < 1) {
-                          setAmountGrams(null);
-                          return;
-                        }
-                        setAmountGrams(Math.min(MAX_SOLIDS_GRAMS, parsed));
-                      }}
-                      className="input-field w-28 shrink-0 text-center text-lg font-semibold tabular-nums"
-                    />
-                    <span className="text-sm text-muted">g</span>
-                  </div>
-                </div>
+                <SolidsFields
+                  foods={foods}
+                  onFoodsChange={setFoods}
+                  foodDraft={foodDraft}
+                  onFoodDraftChange={setFoodDraft}
+                  amount={solidsAmount}
+                  onAmountChange={setSolidsAmount}
+                  unit={solidsUnit}
+                  onUnitChange={setSolidsUnit}
+                  texture={texture}
+                  onTextureChange={setTexture}
+                  feedingStyle={feedingStyle}
+                  onFeedingStyleChange={setFeedingStyle}
+                />
 
                 <div>
                   <label className="label-field">{t("notesOptional")}</label>
@@ -1024,7 +1015,7 @@ export function FeedModal({
                 <button
                   type="button"
                   onClick={handleSubmit}
-                  disabled={isSubmitting || !foodName.trim()}
+                  disabled={isSubmitting || !hasFood}
                   className="btn-primary"
                 >
                   {saveLabel}

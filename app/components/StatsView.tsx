@@ -22,6 +22,7 @@ import { ExportView } from "./ExportView";
 import type { TranslationKey } from "@/app/lib/i18n/en";
 import { BirthDateField } from "./BirthDateField";
 import { TodayTimetable } from "./TodayTimetable";
+import { solidsUnitAmountText } from "@/app/lib/solids";
 import {
   SleepWeekTimetable,
   SLEEP_NAP_COLOUR,
@@ -393,9 +394,9 @@ function ExpandableSummary({
         aria-expanded={hasDetail ? open : undefined}
         disabled={!hasDetail}
       >
-        <p className="text-sm font-semibold text-foreground">{title}</p>
-        <span className="flex items-center gap-2 shrink-0">
-          <span className="text-sm font-semibold text-foreground tabular-nums leading-none">
+        <p className="text-sm font-semibold text-foreground shrink-0">{title}</p>
+        <span className="flex items-center justify-end gap-2 min-w-0">
+          <span className="text-sm font-semibold text-foreground tabular-nums leading-snug text-right">
             {value}
           </span>
           {hasDetail && (
@@ -942,14 +943,25 @@ export function StatsView({
             <ExpandableSummary
               title={t("solidsDayTotal")}
               emptyLabel={t("noDataYet")}
-              value={
+              value={[
+                day.solidsCount === 1
+                  ? t("solidsMealOne")
+                  : t("solidsMealsOnly", { count: day.solidsCount }),
                 day.solidsGrams > 0
-                  ? t("solidsMealsGrams", {
-                      count: day.solidsCount,
-                      grams: day.solidsGrams,
-                    })
-                  : t("solidsMealsOnly", { count: day.solidsCount })
-              }
+                  ? t("amountGramsCompact", { amount: day.solidsGrams })
+                  : null,
+                ...(
+                  [
+                    ["ml", day.solidsMl],
+                    ["spoon", day.solidsSpoons],
+                    ["bowl", day.solidsBowls],
+                  ] as const
+                ).map(([unit, amount]) =>
+                  amount > 0 ? solidsUnitAmountText(amount, unit, t) : null
+                ),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             />
           )}
 

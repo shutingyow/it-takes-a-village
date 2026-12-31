@@ -6,6 +6,15 @@ import {
   getDayBoundsForDateKey,
   shiftDateKey,
 } from "./lib/dayBounds";
+import {
+  englishFoodList,
+  feedingStyleValidator,
+  solidsTextureValidator,
+  solidsUnitValidator,
+  type FeedingStyle,
+  type SolidsTexture,
+  type SolidsUnit,
+} from "./lib/solids";
 
 const eventKindValidator = v.union(
   v.literal("feed"),
@@ -23,6 +32,18 @@ const timetableEventValidator = v.object({
   caregiverName: v.optional(v.string()),
   /** Solids stay under kind "feed" but use a distinct tone in the UI. */
   tone: v.optional(v.literal("solids")),
+  /** Raw solids fields so the app can word them in the caregiver's language. */
+  solids: v.optional(
+    v.object({
+      foodName: v.optional(v.string()),
+      foods: v.optional(v.array(v.string())),
+      amountGrams: v.optional(v.number()),
+      solidsAmount: v.optional(v.number()),
+      solidsUnit: v.optional(solidsUnitValidator),
+      texture: v.optional(solidsTextureValidator),
+      feedingStyle: v.optional(feedingStyleValidator),
+    })
+  ),
 });
 
 /**
@@ -68,6 +89,15 @@ export const getSchedule = query({
         label?: string;
         caregiverName?: string;
         tone?: "solids";
+        solids?: {
+          foodName?: string;
+          foods?: string[];
+          amountGrams?: number;
+          solidsAmount?: number;
+          solidsUnit?: SolidsUnit;
+          texture?: SolidsTexture;
+          feedingStyle?: FeedingStyle;
+        };
       }>;
     }> = [];
 
@@ -118,8 +148,13 @@ export const getSchedule = query({
         ...feeds.map((e) => {
           if (e.type === "solids") {
             const bits = [
-              e.foodName?.trim() || "Solids",
+              e.foods?.length
+                ? englishFoodList(e.foods)
+                : e.foodName?.trim() || "Solids",
               e.amountGrams != null ? `${e.amountGrams}g` : null,
+              e.solidsAmount != null
+                ? `${e.solidsAmount} ${e.solidsUnit}`
+                : null,
             ].filter(Boolean);
             return {
               id: e._id,
@@ -128,6 +163,15 @@ export const getSchedule = query({
               caregiverName: e.caregiverName,
               label: bits.join(" · "),
               tone: "solids" as const,
+              solids: {
+                foodName: e.foodName,
+                foods: e.foods,
+                amountGrams: e.amountGrams,
+                solidsAmount: e.solidsAmount,
+                solidsUnit: e.solidsUnit,
+                texture: e.texture,
+                feedingStyle: e.feedingStyle,
+              },
             };
           }
           return {

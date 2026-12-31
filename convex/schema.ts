@@ -1,6 +1,11 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 import { authTables } from "@convex-dev/auth/server";
+import {
+  feedingStyleValidator,
+  solidsTextureValidator,
+  solidsUnitValidator,
+} from "./lib/solids";
 
 const medicationReminderValidator = v.object({
   name: v.string(),
@@ -173,9 +178,16 @@ export default defineSchema({
     bottleTemperature: v.optional(
       v.union(v.literal("room"), v.literal("warm40"))
     ),
-    // Solids fields (food name + optional grams; does not move milk due)
+    // Solids fields (does not move milk due). All optional so older rows stay valid.
+    // `foodName` is the plain-text list; older rows have only this.
     foodName: v.optional(v.string()),
+    foods: v.optional(v.array(v.string())), // preset ids or free text, max 20
     amountGrams: v.optional(v.number()),
+    // Amount in ml / spoonfuls / bowls. Never set together with amountGrams.
+    solidsAmount: v.optional(v.number()),
+    solidsUnit: v.optional(solidsUnitValidator),
+    texture: v.optional(solidsTextureValidator),
+    feedingStyle: v.optional(feedingStyleValidator),
     timestamp: v.number(),
     notes: v.optional(v.string()),
     photoIds: v.optional(v.array(v.id("_storage"))),
