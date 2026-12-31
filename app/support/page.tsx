@@ -82,9 +82,9 @@ export default function SupportPage() {
             questions, email{" "}
             <a
               className="text-primary underline-offset-2 hover:underline"
-              href="mailto:privacy@ittakesavillage.app"
+              href="mailto:support@takesavillage.co"
             >
-              privacy@ittakesavillage.app
+              support@takesavillage.co
             </a>
             .
           </p>
