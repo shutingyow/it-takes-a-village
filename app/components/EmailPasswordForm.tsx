@@ -1,7 +1,9 @@
 "use client";
 
 import { useAuthActions } from "@convex-dev/auth/react";
+import { useQuery } from "convex/react";
 import { useState, type FormEvent } from "react";
+import { api } from "@/convex/_generated/api";
 import { useLanguage } from "@/app/lib/i18n/LanguageProvider";
 import type { TranslationKey } from "@/app/lib/i18n/en";
 import { cn } from "@/app/lib/utils";
@@ -52,6 +54,7 @@ export function EmailPasswordForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resetting, setResetting] = useState(false);
+  const canReset = useQuery(api.passwordReset.isAvailable);
 
   const setBusyState = (next: boolean) => {
     setBusy(next);
@@ -168,7 +171,7 @@ export function EmailPasswordForm({
         />
       </label>
 
-      {flow === "signIn" ? (
+      {flow === "signIn" && canReset ? (
         <button
           type="button"
           disabled={locked}
