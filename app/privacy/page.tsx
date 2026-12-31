@@ -27,9 +27,9 @@ export default function PrivacyPage() {
             (not a registered company). Contact for privacy matters:{" "}
             <a
               className="text-primary underline-offset-2 hover:underline"
-              href="mailto:privacy@ittakesavillage.app"
+              href="mailto:support@takesavillage.co"
             >
-              privacy@ittakesavillage.app
+              support@takesavillage.co
             </a>
             .
           </p>
@@ -189,9 +189,9 @@ export default function PrivacyPage() {
               Request access, correction, or deletion by emailing{" "}
               <a
                 className="text-primary underline-offset-2 hover:underline"
-                href="mailto:privacy@ittakesavillage.app"
+                href="mailto:support@takesavillage.co"
               >
-                privacy@ittakesavillage.app
+                support@takesavillage.co
               </a>{" "}
               if you cannot complete it in the App (for example, you no longer
               have the device). We aim to respond within 30 days
@@ -266,9 +266,9 @@ export default function PrivacyPage() {
             Privacy officer / contact: Shuting Yow —{" "}
             <a
               className="text-primary underline-offset-2 hover:underline"
-              href="mailto:privacy@ittakesavillage.app"
+              href="mailto:support@takesavillage.co"
             >
-              privacy@ittakesavillage.app
+              support@takesavillage.co
             </a>
             .
           </p>

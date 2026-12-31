@@ -138,7 +138,7 @@ Public page for App Store Connect and users:
 
 **https://takesavillage.co/privacy**
 
-Source: `app/privacy/page.tsx`. Contact: `privacy@ittakesavillage.app` (Shuting Yow).
+Source: `app/privacy/page.tsx`. Contact: `support@takesavillage.co` (Shuting Yow).
 
 **Support URL (App Store):** https://takesavillage.co/support — source `app/support/page.tsx`.
 
