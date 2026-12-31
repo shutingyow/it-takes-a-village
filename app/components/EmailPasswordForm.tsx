@@ -104,7 +104,7 @@ export function EmailPasswordForm({
 
   return (
     <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
-      <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#f3ede7] p-1">
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-beige-light p-1">
         <button
           type="button"
           disabled={locked}
@@ -115,7 +115,7 @@ export function EmailPasswordForm({
           className={cn(
             "rounded-lg py-2.5 text-sm font-semibold touch-manipulation min-h-11",
             flow === "signIn"
-              ? "bg-surface text-foreground shadow-sm"
+              ? "bg-surface text-foreground shadow-sm ring-1 ring-primary"
               : "text-muted"
           )}
         >
@@ -131,7 +131,7 @@ export function EmailPasswordForm({
           className={cn(
             "rounded-lg py-2.5 text-sm font-semibold touch-manipulation min-h-11",
             flow === "signUp"
-              ? "bg-surface text-foreground shadow-sm"
+              ? "bg-surface text-foreground shadow-sm ring-1 ring-primary"
               : "text-muted"
           )}
         >
