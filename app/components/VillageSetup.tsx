@@ -19,9 +19,10 @@ import { LoggedKindsPicker } from "@/app/components/LoggedKindsPicker";
 import { IconReminders } from "@/app/components/icons";
 import {
   DEFAULT_NOTIFY_BEFORE_MINUTES,
-  getNotificationPermission,
   isNativePlatform,
+  notificationProblemKey,
   requestNotificationPermission,
+  type NotifPermission,
 } from "@/app/lib/deviceNotifications";
 import { setLiveActivityKindEnabled } from "@/app/lib/feedLiveActivity";
 import { useLanguage } from "@/app/lib/i18n/LanguageProvider";
@@ -141,6 +142,10 @@ export function VillageSetup() {
 
   // Card 5
   const [delivery, setDelivery] = useState<Delivery>("notifications");
+  const [permission, setPermission] = useState<NotifPermission | null>(null);
+  const [asking, setAsking] = useState(false);
+  // Aborted on Skip, so a late answer to the permission question is ignored.
+  const [reminderSkip] = useState(() => new AbortController());
 
   useEffect(() => {
     setNative(isNativePlatform());
@@ -398,25 +403,33 @@ export function VillageSetup() {
   };
 
   // ── Card 5 ──────────────────────────────────────────────────────────────
+  // Not `busy`: a browser can leave the question unanswered, and Skip has to
+  // keep working while it does.
+  const askForNotifications = async (): Promise<boolean> => {
+    setError(null);
+    setAsking(true);
+    const result = await requestNotificationPermission();
+    if (reminderSkip.signal.aborted) return false;
+    setAsking(false);
+    setPermission(result);
+    if (result === "granted") return true;
+    setError(t(notificationProblemKey(result)));
+    return false;
+  };
+
+  const chooseDelivery = (choice: Delivery) => {
+    setDelivery(choice);
+    if (choice === "timer") setError(null);
+    else void askForNotifications();
+  };
+
   const finishReminders = async () => {
     const mode: ReminderDeliveryMode = native ? delivery : "notifications";
-    setBusy(true);
     setError(null);
+    // Must stay the first await so the browser still counts this as a tap.
+    if (mode !== "timer" && !(await askForNotifications())) return;
+    setBusy(true);
     try {
-      if (mode === "notifications" || mode === "both") {
-        let permission = await getNotificationPermission();
-        if (permission !== "granted") {
-          permission = await requestNotificationPermission();
-        }
-        if (permission !== "granted") {
-          setError(
-            permission === "unsupported"
-              ? t("deviceNotificationsUnsupported")
-              : t("deviceNotificationsDenied")
-          );
-          return;
-        }
-      }
       await setReminderDeliveryMode(mode);
       if (mode === "timer" || mode === "both") {
         setLiveActivityKindEnabled("last-feed", kinds.includes("feed"));
@@ -779,19 +792,19 @@ export function VillageSetup() {
           <>
             {optionButton(
               delivery === "notifications",
-              () => setDelivery("notifications"),
+              () => chooseDelivery("notifications"),
               t("setupRemindNotifications"),
               t("setupRemindNotificationsDesc")
             )}
             {optionButton(
               delivery === "timer",
-              () => setDelivery("timer"),
+              () => chooseDelivery("timer"),
               t("reminderDeliveryTimer"),
               t("reminderDeliveryTimerDesc")
             )}
             {optionButton(
               delivery === "both",
-              () => setDelivery("both"),
+              () => chooseDelivery("both"),
               t("reminderDeliveryBoth"),
               t("reminderDeliveryBothDesc")
             )}
@@ -799,14 +812,32 @@ export function VillageSetup() {
         ) : (
           optionButton(
             true,
-            () => {},
+            () => chooseDelivery("notifications"),
             t("setupRemindNotifications"),
             t("setupRemindNotificationsDesc")
           )
         )}
       </div>
+      {!native && (
+        <p className="text-xs text-muted text-center leading-snug">
+          {t("setupRemindWebNote")}
+        </p>
+      )}
+      {delivery !== "timer" && permission === "granted" && (
+        <p role="status" className="text-sm text-secondary text-center">
+          {t("setupRemindAllowed")}
+        </p>
+      )}
+      {!native && asking && permission !== "granted" && (
+        <p role="status" className="text-sm text-muted text-center">
+          {t("setupRemindAsking")}
+        </p>
+      )}
       {nextButton(t("setupFinish"), () => void finishReminders())}
-      {skipButton(goHome)}
+      {skipButton(() => {
+        reminderSkip.abort();
+        goHome();
+      })}
     </>
   );
 

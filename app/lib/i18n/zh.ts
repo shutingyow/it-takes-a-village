@@ -630,7 +630,12 @@ export const zh: Translations = {
   disableDeviceNotifications: "关闭设备提醒",
   deviceNotificationsEnabled: "设备提醒已开启",
   deviceNotificationsDenied: "通知已被阻止 — 请在系统设置中为本应用开启",
-  deviceNotificationsUnsupported: "此浏览器不支持通知",
+  deviceNotificationsUnsupported:
+    "这个浏览器收不到通知。请用 iPhone 应用，或在电脑上用 Chrome 或 Safari。",
+  webNotificationsDenied:
+    "浏览器阻止了本网站的通知。Chrome：点网址左边的图标，允许通知。Mac 上的 Safari：打开 Safari 的“设置”>“网站”>“通知”。然后再试一次。",
+  webNotificationsNotAllowedYet:
+    "通知还没开启。请再试一次并选择“允许”。如果没有弹出询问，看看网址旁边的图标。",
   deviceNotifFeedBody: "该喂奶了 · 约 {time}",
   deviceNotifFeedOverdue: "喂奶比平时稍晚 · 约 {time}",
   deviceNotifPumpBody: "该吸奶了 · {time}",
@@ -978,6 +983,9 @@ export const zh: Translations = {
   setupRemindTitle: "想怎么提醒你？",
   setupRemindNotifications: "通知",
   setupRemindNotificationsDesc: "每项开始前 10 分钟提醒一下。",
+  setupRemindWebNote: "网页版需要保持页面打开才能收到。锁屏计时在 iPhone 应用里。",
+  setupRemindAsking: "浏览器询问时，请选择“允许”。",
+  setupRemindAllowed: "已允许通知。点“完成”即可开启。",
   setupRemindError: "没能保存。之后可以在设置里再设。",
   reminderDeliveryBoth: "两者都要",
   reminderDeliveryBothDesc: "锁屏计时和通知一起用。",

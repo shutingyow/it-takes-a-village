@@ -20,6 +20,7 @@ import {
   DEFAULT_NOTIFY_BEFORE_MINUTES,
   getNotificationPermission,
   isNativePlatform,
+  notificationProblemKey,
   requestNotificationPermission,
   type NotifPermission,
 } from "@/app/lib/deviceNotifications";
@@ -581,11 +582,7 @@ export function ReminderSettingsView({
           setNotifStatus(permission);
         }
         if (permission !== "granted") {
-          setError(
-            permission === "unsupported"
-              ? t("deviceNotificationsUnsupported")
-              : t("deviceNotificationsDenied")
-          );
+          setError(t(notificationProblemKey(permission)));
           return;
         }
       }
@@ -605,7 +602,7 @@ export function ReminderSettingsView({
               : t("reminderDeliveryOff")
       );
     } catch {
-      setError(t("deviceNotificationsDenied"));
+      setError(t("settingsLoggedKindsError"));
     } finally {
       setNotifBusy(false);
     }

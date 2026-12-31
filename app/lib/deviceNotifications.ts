@@ -10,6 +10,7 @@
 
 import { Capacitor } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
+import type { TranslationKey } from "@/app/lib/i18n/en";
 
 const OPT_IN_KEY = "deviceRemindersEnabled";
 
@@ -110,33 +111,55 @@ export async function getNotificationPermission(): Promise<NotifPermission> {
     }
   }
 
-  if (!("Notification" in window)) return "unsupported";
+  return browserPermission();
+}
+
+function browserPermission(): NotifPermission {
+  // Plain http (other than localhost) can never be granted.
+  if (!("Notification" in window) || window.isSecureContext === false) {
+    return "unsupported";
+  }
   if (Notification.permission === "granted") return "granted";
   if (Notification.permission === "denied") return "denied";
   return "prompt";
 }
 
+/**
+ * Ask for permission if it has not been decided yet. Call straight from a tap
+ * handler (no await first): browsers only show the question after a tap.
+ * "prompt" means the question was closed or ignored, not blocked.
+ */
 export async function requestNotificationPermission(): Promise<NotifPermission> {
   if (isNativePlatform()) {
     try {
       const status = await LocalNotifications.requestPermissions();
-      return status.display === "granted" ? "granted" : "denied";
+      if (status.display === "granted") return "granted";
+      if (status.display === "denied") return "denied";
+      return "prompt";
     } catch {
       return "unsupported";
     }
   }
 
-  if (typeof window === "undefined" || !("Notification" in window)) {
-    return "unsupported";
-  }
+  if (typeof window === "undefined") return "unsupported";
+  const current = browserPermission();
+  if (current !== "prompt") return current;
   try {
-    const result = await Notification.requestPermission();
-    if (result === "granted") return "granted";
-    if (result === "denied") return "denied";
-    return "prompt";
+    await Notification.requestPermission();
   } catch {
-    return "denied";
+    // Fall through: the browser's own state says whether it is blocked.
   }
+  return browserPermission();
+}
+
+/** What to tell the caregiver when notifications did not turn on. */
+export function notificationProblemKey(
+  permission: Exclude<NotifPermission, "granted">
+): TranslationKey {
+  if (isNativePlatform()) return "deviceNotificationsDenied";
+  if (permission === "denied") return "webNotificationsDenied";
+  if (permission === "prompt") return "webNotificationsNotAllowedYet";
+  return "deviceNotificationsUnsupported";
 }
 
 function clearBrowserTimers(): void {

@@ -675,7 +675,12 @@ export const translations = {
   feedLiveHint: "Start when feeding begins. Add amount and notes when you stop.",
   deviceNotificationsDenied:
     "Notifications blocked — enable them in system Settings for this app",
-  deviceNotificationsUnsupported: "Notifications not supported on this browser",
+  deviceNotificationsUnsupported:
+    "Notifications don't work in this browser. Use the iPhone app, or try Chrome or Safari on a computer.",
+  webNotificationsDenied:
+    "Your browser is blocking notifications from this site. In Chrome, click the icon left of the web address and allow Notifications. In Safari on a Mac, open Safari, then Settings, Websites, Notifications. Then try again.",
+  webNotificationsNotAllowedYet:
+    "Notifications aren't on yet. Try again and choose Allow. If no question shows up, check the icons by the web address.",
   deviceNotifFeedBody: "Time to feed · due around {time}",
   deviceNotifFeedOverdue: "Feed a bit later than usual · around {time}",
   deviceNotifPumpBody: "Time to pump · {time}",
@@ -1030,6 +1035,10 @@ export const translations = {
   setupRemindTitle: "How should we remind you?",
   setupRemindNotifications: "Notifications",
   setupRemindNotificationsDesc: "A nudge 10 minutes before each one.",
+  setupRemindWebNote:
+    "On the website, keep this page open to get them. Lock Screen timers are on the iPhone app.",
+  setupRemindAsking: "Choose Allow when your browser asks.",
+  setupRemindAllowed: "Notifications allowed. Tap Finish to turn them on.",
   setupRemindError: "Couldn't save that. You can set it up later in Settings.",
   reminderDeliveryBoth: "Both",
   reminderDeliveryBothDesc: "Lock Screen timers and notifications together.",
