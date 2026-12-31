@@ -983,7 +983,7 @@ export const zh: Translations = {
   setupRemindTitle: "想怎么提醒你？",
   setupRemindNotifications: "通知",
   setupRemindNotificationsDesc: "每项开始前 10 分钟提醒一下。",
-  setupRemindWebNote: "网页版需要保持页面打开才能收到。锁屏计时在 iPhone 应用里。",
+  setupRemindWebNote: "如果用网页浏览器，请保持此页面打开才能收到。提醒的锁屏计时可在 iOS 应用里使用。",
   setupRemindAsking: "浏览器询问时，请选择“允许”。",
   setupRemindAllowed: "已允许通知。点“完成”即可开启。",
   setupRemindError: "没能保存。之后可以在设置里再设。",

@@ -1036,7 +1036,7 @@ export const translations = {
   setupRemindNotifications: "Notifications",
   setupRemindNotificationsDesc: "A nudge 10 minutes before each one.",
   setupRemindWebNote:
-    "On the website, keep this page open to get them. Lock Screen timers are on the iPhone app.",
+    "keep this page open to get them if you are using a web browser. lock screen timers for reminders are available on the iOS app.",
   setupRemindAsking: "Choose Allow when your browser asks.",
   setupRemindAllowed: "Notifications allowed. Tap Finish to turn them on.",
   setupRemindError: "Couldn't save that. You can set it up later in Settings.",
