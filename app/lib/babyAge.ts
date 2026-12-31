@@ -47,13 +47,18 @@ export function getAgeBand(
   return ageBandFromTotalDays(totalDays);
 }
 
-const SOLIDS_BANDS: ReadonlySet<AgeBandId> = new Set([
-  "months_6_9",
-  "months_9_12",
-  "months_12_plus",
-]);
+const SOLIDS_FROM_MONTHS = 4;
 
-/** Solids logging from ~6 months. If birth date is unknown, allow logging. */
+/** Same day-of-month `months` later, or that month's last day if it is shorter. */
+function addCalendarMonths(dateKey: string, months: number): string {
+  const { year, month, day } = parseDateKey(dateKey);
+  const lastDay = new Date(Date.UTC(year, month + months, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month - 1 + months, Math.min(day, lastDay)))
+    .toISOString()
+    .slice(0, 10);
+}
+
+/** Solids logging from 4 months. If birth date is unknown, allow logging. */
 export function canLogSolids(
   birthDate: string | undefined,
   onDate?: string
@@ -65,8 +70,7 @@ export function canLogSolids(
       : new Intl.DateTimeFormat("en-CA", {
           timeZone: DEFAULT_TRACKER_TIMEZONE,
         }).format(new Date());
-  const band = getAgeBand(birthDate, day);
-  return band != null && SOLIDS_BANDS.has(band);
+  return day >= addCalendarMonths(birthDate, SOLIDS_FROM_MONTHS);
 }
 
 /** Near 12 months, list Solids first in the feed type picker. */

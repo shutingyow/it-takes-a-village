@@ -171,12 +171,15 @@ export function EmailPasswordForm({
         />
       </label>
 
-      {flow === "signIn" && canReset ? (
+      {/* Both tabs: the home screen opens on Create account. */}
+      {canReset ? (
         <button
           type="button"
           disabled={locked}
           onClick={() => {
             setError(null);
+            // The reset screen's back button says "Back to sign in".
+            setFlow("signIn");
             setResetting(true);
           }}
           className="text-sm font-semibold text-primary min-h-11 touch-manipulation"
