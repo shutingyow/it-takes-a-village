@@ -5,10 +5,10 @@ import { cn } from "@/app/lib/utils";
 import { useLanguage } from "@/app/lib/i18n/LanguageProvider";
 import {
   FEEDING_STYLE_OPTIONS,
-  SOLID_FOODS,
   TEXTURE_OPTIONS,
   UNIT_OPTIONS,
   matchFood,
+  sortedSolidFoods,
   type SolidsUnitChoice,
 } from "@/app/lib/solids";
 import {
@@ -149,7 +149,7 @@ export function SolidsFields({
   feedingStyle,
   onFeedingStyleChange,
 }: SolidsFieldsProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   // Own-word foods stay on the grid after being unticked, so a slip is easy to undo.
   const [ownFoods, setOwnFoods] = useState(() =>
     foods.filter((food) => !isSolidFoodId(food))
@@ -208,7 +208,7 @@ export function SolidsFields({
         <p className="label-field mb-0.5">{t("solidsFoodLabel")}</p>
         <p className="text-xs text-muted mb-2">{t("solidsFoodHint")}</p>
         <div className="grid grid-cols-4 gap-1.5">
-          {SOLID_FOODS.map((food) => (
+          {sortedSolidFoods(t, language).map((food) => (
             <FoodTile
               key={food.id}
               label={t(food.labelKey)}

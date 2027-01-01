@@ -66,6 +66,14 @@ export const UNIT_OPTIONS: Array<{
   { id: "bowl", labelKey: "solidsUnitBowl", step: 0.5, decimals: true },
 ];
 
+/** Preset tiles A–Z by the label on screen. Chinese labels sort by pinyin. */
+export function sortedSolidFoods(t: T, language: string) {
+  const collator = new Intl.Collator(language === "zh" ? "zh-CN" : "en");
+  return [...SOLID_FOODS].sort((a, b) =>
+    collator.compare(t(a.labelKey), t(b.labelKey))
+  );
+}
+
 /** Typed text that names a preset (English or Chinese) picks that preset. */
 export function matchFood(text: string): string {
   const trimmed = text.trim();
