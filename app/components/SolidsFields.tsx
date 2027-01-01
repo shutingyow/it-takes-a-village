@@ -9,6 +9,7 @@ import {
   UNIT_OPTIONS,
   matchFood,
   sortedSolidFoods,
+  type FoodDrawingName,
   type SolidsUnitChoice,
 } from "@/app/lib/solids";
 import {
@@ -21,7 +22,7 @@ import {
 
 const CUSTOM_COLOR = "#9a7b52";
 
-function FoodDrawing({ name }: { name: "pumpkin" | "yoghurt" | "tofu" }) {
+function FoodDrawing({ name }: { name: FoodDrawingName }) {
   return (
     <svg viewBox="0 0 24 24" className="size-6" aria-hidden>
       {name === "pumpkin" && (

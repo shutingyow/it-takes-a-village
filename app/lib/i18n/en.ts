@@ -660,7 +660,10 @@ export const translations = {
   feedOngoingBy: "Logged by {name}",
   feedCancelTimer: "Cancel timer",
   feedCancelTimerConfirm: "Cancel this feed timer? No feed will be logged.",
-  feedCancelTimerOther: "{name} has a feed timer running.",
+  feedSharedTimerSaveHint: "{name}'s timer keeps running until you save.",
+  feedTimerAlreadySaved: "{name} already saved this feed.",
+  feedTimerAlreadyEnded:
+    "This feed timer was already ended. Check history before logging it again.",
   nappingBanner: "Napping · {time}",
   sleepingBanner: "Sleeping · {time}",
   liveActivityTimers: "Lock screen timers",

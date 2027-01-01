@@ -110,7 +110,6 @@ function TrackerPageInner({
 
   const ensureMigrated = useMutation(api.trackers.ensureMigrated);
   const claimTracker = useMutation(api.trackers.claim);
-  useSyncActiveFeedSession(secretLink, lockedCaregiver);
   const inviteFromUrl =
     searchParams.get("invite")?.trim() ||
     searchParams.get("cg")?.trim() ||
@@ -458,6 +457,11 @@ function TrackerPageInner({
 
   const lockedInfo: CaregiverInfo | undefined = tracker?.caregivers.find(
     (c) => c.name === lockedCaregiver
+  );
+  // Only once this village's caregiver is confirmed (it queries the session).
+  useSyncActiveFeedSession(
+    secretLink,
+    !isBooting && lockedInfo ? lockedCaregiver : null
   );
 
   if (isBooting) {

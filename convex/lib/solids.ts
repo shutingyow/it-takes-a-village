@@ -25,6 +25,13 @@ export const SOLID_FOOD_NAMES = {
   fish: "Fish",
   chicken: "Chicken",
   peanut: "Peanut butter",
+  beef: "Beef",
+  lamb: "Lamb",
+  salmon: "Salmon",
+  cod: "Cod",
+  kale: "Kale",
+  spinach: "Spinach",
+  quinoa: "Quinoa",
 } as const;
 
 export type SolidFoodId = keyof typeof SOLID_FOOD_NAMES;

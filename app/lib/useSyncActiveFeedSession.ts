@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import {
   clearFeedTimer,
@@ -18,7 +18,8 @@ const HEARTBEAT_MS = 5 * 60_000;
  * other caregivers' lock-screen timers / banners show "Feed ongoing".
  *
  * If the server says this timer was already cancelled or saved elsewhere, the
- * local timer is dropped instead of re-creating the session.
+ * local timer is dropped instead of re-creating the session. Watching the
+ * shared session makes that happen as soon as someone else ends it.
  */
 export function useSyncActiveFeedSession(
   secretLink: string,
@@ -27,6 +28,10 @@ export function useSyncActiveFeedSession(
   const setActive = useMutation(api.feedSessions.setActive);
   const clearActive = useMutation(api.feedSessions.clearActive);
   const wasRecording = useRef(false);
+  const serverStartedAt = useQuery(
+    api.feedSessions.getActive,
+    actingCaregiverName ? { secretLink, actingCaregiverName } : "skip"
+  )?.startedAt;
 
   useEffect(() => {
     if (!actingCaregiverName) return;
@@ -42,6 +47,11 @@ export function useSyncActiveFeedSession(
           actingCaregiverName,
           startedAt,
           status: timer.status === "paused" ? "paused" : "running",
+          accumulatedMs: timer.accumulatedMs,
+          segmentStartedAt:
+            timer.status === "running"
+              ? (timer.segmentStartedAt ?? undefined)
+              : undefined,
         })
           .then((result) => {
             if (result !== "cancelled") return;
@@ -72,5 +82,11 @@ export function useSyncActiveFeedSession(
       window.removeEventListener("feedTimerChanged", sync);
       window.removeEventListener("focus", sync);
     };
-  }, [secretLink, actingCaregiverName, setActive, clearActive]);
+  }, [
+    secretLink,
+    actingCaregiverName,
+    serverStartedAt,
+    setActive,
+    clearActive,
+  ]);
 }

@@ -9,6 +9,7 @@ import {
   FEED_SESSION_HEARTBEAT_MS,
   FEED_SESSION_STALE_MS,
   endFeedSession,
+  feedSavedFromTimer,
   isFeedSessionStale,
   liveFeedSession,
 } from "./lib/feedSession";
@@ -56,6 +57,8 @@ const sessionValidator = v.object({
   startedAt: v.number(),
   status: v.union(v.literal("running"), v.literal("paused")),
   updatedAt: v.number(),
+  accumulatedMs: v.optional(v.number()),
+  segmentStartedAt: v.optional(v.number()),
 });
 
 /** Check again just after a session could go stale, in case nobody heartbeats. */
@@ -97,6 +100,8 @@ export const setActive = mutation({
     actingCaregiverName: v.string(),
     startedAt: v.number(),
     status: v.union(v.literal("running"), v.literal("paused")),
+    accumulatedMs: v.optional(v.number()),
+    segmentStartedAt: v.optional(v.number()),
   },
   returns: v.union(
     v.literal("ok"),
@@ -113,18 +118,25 @@ export const setActive = mutation({
     const now = Date.now();
     const existing = liveFeedSession(tracker.activeFeedSession, now);
 
+    // Checked before "busy" so an ended timer is dropped even if someone else
+    // has started a new one since.
+    if (
+      tracker.lastClearedFeedStartedAt === args.startedAt ||
+      (await feedSavedFromTimer(ctx, tracker._id, args.startedAt))
+    ) {
+      return "cancelled";
+    }
     // Another caregiver already timing — don't steal the session.
     if (existing && existing.caregiverName !== caregiverName) {
       return "busy";
-    }
-    if (tracker.lastClearedFeedStartedAt === args.startedAt) {
-      return "cancelled";
     }
 
     const unchanged =
       existing &&
       existing.startedAt === args.startedAt &&
-      existing.status === args.status;
+      existing.status === args.status &&
+      existing.accumulatedMs === args.accumulatedMs &&
+      existing.segmentStartedAt === args.segmentStartedAt;
     if (unchanged) {
       // Heartbeat so a timer that is genuinely running never looks orphaned.
       if (now - existing.updatedAt > FEED_SESSION_HEARTBEAT_MS) {
@@ -141,6 +153,8 @@ export const setActive = mutation({
       startedAt: args.startedAt,
       status: args.status,
       updatedAt: now,
+      accumulatedMs: args.accumulatedMs,
+      segmentStartedAt: args.segmentStartedAt,
     };
     await ctx.db.patch(tracker._id, { activeFeedSession: next });
     await scheduleStaleCheck(ctx, tracker._id);

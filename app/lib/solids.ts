@@ -11,8 +11,17 @@ import { zh } from "./i18n/zh";
 
 type T = (key: TranslationKey, values?: Record<string, string | number>) => string;
 
+export type FoodDrawingName =
+  | "pumpkin"
+  | "yoghurt"
+  | "tofu"
+  | "salmon"
+  | "cod"
+  | "kale"
+  | "spinach";
+
 /** A drawn symbol is used where there is no good emoji. */
-type FoodIcon = { emoji: string } | { drawing: "pumpkin" | "yoghurt" | "tofu" };
+type FoodIcon = { emoji: string } | { drawing: FoodDrawingName };
 
 export const SOLID_FOODS: Array<
   { id: SolidFoodId; labelKey: TranslationKey; color: string } & FoodIcon
@@ -37,6 +46,13 @@ export const SOLID_FOODS: Array<
   { id: "fish", labelKey: "foodFish", color: "#4f93a8", emoji: "🐟" },
   { id: "chicken", labelKey: "foodChicken", color: "#b5754a", emoji: "🍗" },
   { id: "peanut", labelKey: "foodPeanut", color: "#a8763e", emoji: "🥜" },
+  { id: "beef", labelKey: "foodBeef", color: "#a8433f", emoji: "🥩" },
+  { id: "lamb", labelKey: "foodLamb", color: "#96586a", emoji: "🍖" },
+  { id: "salmon", labelKey: "foodSalmon", color: "#e5735a", drawing: "salmon" },
+  { id: "cod", labelKey: "foodCod", color: "#6d8a99", drawing: "cod" },
+  { id: "kale", labelKey: "foodKale", color: "#2f6b4f", drawing: "kale" },
+  { id: "spinach", labelKey: "foodSpinach", color: "#4d7c2f", drawing: "spinach" },
+  { id: "quinoa", labelKey: "foodQuinoa", color: "#b59a4a", emoji: "🌾" },
 ];
 
 export const TEXTURE_OPTIONS: Array<{ id: SolidsTexture; labelKey: TranslationKey }> = [

@@ -1,4 +1,4 @@
-import type { Doc } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 
 /**
@@ -43,4 +43,18 @@ export async function endFeedSession(
     lastClearedFeedStartedAt: session.startedAt,
   });
   return true;
+}
+
+/** The feed already saved from the timer that started at `startedAt`, if any. */
+export async function feedSavedFromTimer(
+  ctx: MutationCtx,
+  trackerId: Id<"trackers">,
+  startedAt: number
+) {
+  return await ctx.db
+    .query("feedEntries")
+    .withIndex("by_tracker_and_timer_start", (q) =>
+      q.eq("trackerId", trackerId).eq("timerStartedAt", startedAt)
+    )
+    .first();
 }

@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { internal } from "./_generated/api";
 import {
@@ -7,7 +7,7 @@ import {
   verifyCaregiver,
 } from "./lib/caregivers";
 import { isMilkFeed } from "./lib/feeds";
-import { endFeedSession } from "./lib/feedSession";
+import { endFeedSession, feedSavedFromTimer } from "./lib/feedSession";
 import {
   assertNonNegative,
   assertNotFarFuture,
@@ -174,6 +174,10 @@ export const create = mutation({
     timestamp: v.number(),
     notes: v.optional(v.string()),
     photoIds: v.optional(v.array(v.id("_storage"))),
+    /** startedAt of the live timer this feed came from. */
+    timerStartedAt: v.optional(v.number()),
+    /** Ending a timer this device is not running; it must still be live. */
+    joinedTimer: v.optional(v.boolean()),
   },
   returns: v.id("feedEntries"),
   handler: async (ctx, args) => {
@@ -195,6 +199,25 @@ export const create = mutation({
       assertNonNegative(args.solidsAmount, "Solids amount");
     }
 
+    // Mutations are serialized, so the first save of a timer wins.
+    const session = tracker.activeFeedSession;
+    if (args.timerStartedAt !== undefined) {
+      const saved = await feedSavedFromTimer(
+        ctx,
+        tracker._id,
+        args.timerStartedAt
+      );
+      if (saved) {
+        throw new ConvexError({
+          code: "feed_timer_saved",
+          caregiverName: saved.caregiverName,
+        });
+      }
+      if (args.joinedTimer && session?.startedAt !== args.timerStartedAt) {
+        throw new ConvexError({ code: "feed_timer_ended" });
+      }
+    }
+
     const minutes =
       args.type === "solids"
         ? undefined
@@ -214,10 +237,17 @@ export const create = mutation({
       timestamp: args.timestamp,
       notes: args.notes,
       photoIds: args.photoIds,
+      timerStartedAt: args.timerStartedAt,
     });
-    // Any logged feed ends the shared live timer. Push even for solids so the
-    // "Feed ongoing" Live Activity flips back to "Last feed" on every device.
-    const hadLiveSession = await endFeedSession(ctx, tracker);
+    // A manually logged feed ends the shared live timer; a timed feed only ends
+    // its own. Push even for solids so the "Feed ongoing" Live Activity flips
+    // back to "Last feed" on every device.
+    const endsSession =
+      args.timerStartedAt === undefined ||
+      session?.startedAt === args.timerStartedAt;
+    const hadLiveSession = endsSession
+      ? await endFeedSession(ctx, tracker)
+      : false;
     if (isMilkFeed(args.type) || hadLiveSession) {
       await scheduleFeedPush(ctx, tracker._id);
     }
@@ -361,6 +391,7 @@ export const update = mutation({
       timestamp: args.timestamp,
       notes: args.notes,
       photoIds: args.photoIds,
+      timerStartedAt: existing.timerStartedAt,
     });
     if (isMilkFeed(args.type) || isMilkFeed(existing.type)) {
       await scheduleFeedPush(ctx, existing.trackerId);

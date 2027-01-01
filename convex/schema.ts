@@ -144,6 +144,10 @@ export default defineSchema({
         startedAt: v.number(),
         status: v.union(v.literal("running"), v.literal("paused")),
         updatedAt: v.number(),
+        /** Time counted before the current run, so others see pauses. */
+        accumulatedMs: v.optional(v.number()),
+        /** Set only while running. */
+        segmentStartedAt: v.optional(v.number()),
       })
     ),
     /**
@@ -191,9 +195,12 @@ export default defineSchema({
     timestamp: v.number(),
     notes: v.optional(v.string()),
     photoIds: v.optional(v.array(v.id("_storage"))),
+    /** startedAt of the live timer this feed came from. One feed per timer. */
+    timerStartedAt: v.optional(v.number()),
   })
     .index("by_tracker", ["trackerId"])
-    .index("by_tracker_and_time", ["trackerId", "timestamp"]),
+    .index("by_tracker_and_time", ["trackerId", "timestamp"])
+    .index("by_tracker_and_timer_start", ["trackerId", "timerStartedAt"]),
 
   // Sleep entries
   sleepEntries: defineTable({

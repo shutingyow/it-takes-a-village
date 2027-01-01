@@ -2,8 +2,9 @@
 
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
+import { ConvexError } from "convex/values";
 import { Id } from "@/convex/_generated/dataModel";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BottomSheet } from "../ui/BottomSheet";
 import { cn } from "@/app/lib/utils";
 import {
@@ -184,7 +185,7 @@ export function FeedModal({
     editEntry?.type === "solids" || canLogSolids(resolvedBirthDate);
   const solidsFirst = solidsFirstInFeedPicker(resolvedBirthDate);
 
-  const [step, setStep] = useState<FeedStep>(() =>
+  const [requestedStep, setStep] = useState<FeedStep>(() =>
     initialFeedStep(secretLink, editEntry)
   );
   const [feedMode, setFeedMode] = useState<"live" | "past">("live");
@@ -195,6 +196,12 @@ export function FeedModal({
     loadFeedTimer(feedTimerStorageKey(secretLink, editEntry?._id))
   );
   const [liveNow, setLiveNow] = useState(() => Date.now());
+  // The local timer can be dropped while this sheet is open, when someone else
+  // ends or cancels it. Fall back to the start screen then.
+  const step: FeedStep =
+    requestedStep === "timing" && liveTimer.status === "idle"
+      ? "live"
+      : requestedStep;
   const [side, setSide] = useState<"left" | "right">(
     editEntry?.side ?? "left"
   );
@@ -273,13 +280,24 @@ export function FeedModal({
   );
   const [timeTouched, setTimeTouched] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  /** Set when ending a shared timer that another device is running. */
+  const [joinedTimer, setJoinedTimer] = useState<{
+    startedAt: number;
+    caregiverName: string;
+  } | null>(null);
+  /** Remembered so a save is still tagged if the local timer gets dropped. */
+  const ownTimerStartedAt = useRef<number | null>(null);
 
   const timerKey = feedTimerStorageKey(secretLink, editEntry?._id);
   const shouldStampStart = !isEditing && !timeTouched;
 
   useEffect(() => {
     const refresh = () => {
-      setLiveTimer(loadFeedTimer(timerKey));
+      const next = loadFeedTimer(timerKey);
+      if (next.feedStartedAt != null) {
+        ownTimerStartedAt.current = next.feedStartedAt;
+      }
+      setLiveTimer(next);
       setLiveNow(Date.now());
     };
     refresh();
@@ -287,12 +305,16 @@ export function FeedModal({
     return () => window.removeEventListener("feedTimerChanged", refresh);
   }, [timerKey]);
 
+  const watchingShared =
+    step === "live" && activeFeedSession?.status === "running";
+
   useEffect(() => {
-    if (step !== "timing") return;
-    if (liveTimer.status !== "running") return;
+    const ticking =
+      watchingShared || (step === "timing" && liveTimer.status === "running");
+    if (!ticking) return;
     const id = window.setInterval(() => setLiveNow(Date.now()), 500);
     return () => window.clearInterval(id);
-  }, [step, liveTimer.status]);
+  }, [step, liveTimer.status, watchingShared]);
 
   const handleStartLiveFeed = async () => {
     if (!selectedCaregiver) {
@@ -393,6 +415,43 @@ export function FeedModal({
     void hapticSuccess();
   };
 
+  const sharedElapsedMs = (now: number) => {
+    if (!activeFeedSession) return 0;
+    const { accumulatedMs, segmentStartedAt, startedAt, status } =
+      activeFeedSession;
+    // Timers started before this field existed only know their start time.
+    if (accumulatedMs === undefined) return Math.max(0, now - startedAt);
+    return elapsedMs(
+      {
+        status,
+        accumulatedMs,
+        segmentStartedAt: segmentStartedAt ?? null,
+        feedStartedAt: startedAt,
+      },
+      now
+    );
+  };
+
+  /**
+   * End a timer someone else is running. Nothing changes for the village until
+   * the feed is saved, so closing the sheet loses nothing.
+   */
+  const handleEndSharedFeed = () => {
+    if (!activeFeedSession) return;
+    const { startedAt, caregiverName } = activeFeedSession;
+    // Guard against this device's clock being behind the starter's.
+    const stopAt = Math.max(Date.now(), startedAt + 1000);
+    setJoinedTimer({ startedAt, caregiverName });
+    setDurationMinutes(elapsedToDurationMinutes(sharedElapsedMs(stopAt)));
+    setFeedStartAt(startedAt);
+    setFeedEndAt(stopAt);
+    if (feedType === "solids") setFeedType("breast");
+    setTimeTouched(true);
+    setTimeLive(false);
+    setStep("details");
+    void hapticSuccess();
+  };
+
   const handleSubmit = async () => {
     if (!selectedCaregiver) {
       alert(t("selectCaregiver"));
@@ -483,6 +542,9 @@ export function FeedModal({
           secretLink,
           actingCaregiverName: selectedCaregiver,
           ...payload,
+          timerStartedAt:
+            joinedTimer?.startedAt ?? ownTimerStartedAt.current ?? undefined,
+          joinedTimer: joinedTimer ? true : undefined,
         });
         if (
           feedType === "bottle" &&
@@ -500,6 +562,23 @@ export function FeedModal({
       void hapticSuccess();
       onClose();
     } catch (error) {
+      const data =
+        error instanceof ConvexError
+          ? (error.data as { code?: string; caregiverName?: string })
+          : null;
+      if (
+        data?.code === "feed_timer_saved" ||
+        data?.code === "feed_timer_ended"
+      ) {
+        alert(
+          data.code === "feed_timer_saved"
+            ? t("feedTimerAlreadySaved", { name: data.caregiverName ?? "" })
+            : t("feedTimerAlreadyEnded")
+        );
+        clearFeedTimer(timerKey);
+        onClose();
+        return;
+      }
       console.error("Failed to save feed:", error);
       alert(t("updateFailed"));
       setIsSubmitting(false);
@@ -570,6 +649,7 @@ export function FeedModal({
   };
 
   const goPastFeed = () => {
+    ownTimerStartedAt.current = null;
     setFeedMode("past");
     setTimeLive(false);
     setStep("details");
@@ -584,6 +664,8 @@ export function FeedModal({
       feedStartedAt: null,
     };
     setLiveTimer(idle);
+    setJoinedTimer(null);
+    ownTimerStartedAt.current = null;
     setDurationMinutes(null);
     setTimeLive(false);
     setTimeTouched(false);
@@ -623,24 +705,46 @@ export function FeedModal({
     </div>
   );
 
+  const feedTimerCard = (label: string, paused: boolean, by?: string) => (
+    <div className="text-center py-4">
+      <div className="w-16 h-16 rounded-full bg-accent-feed-light/40 flex items-center justify-center mx-auto mb-3">
+        <IconFeed size={32} className="text-accent-feed" />
+      </div>
+      <p className="text-lg font-semibold text-foreground mb-1">
+        {t("babyFeeding")}
+      </p>
+      {paused && (
+        <p className="text-sm text-muted mb-3">{t("feedTimerPaused")}</p>
+      )}
+      <div className="bg-accent-feed-light/35 rounded-2xl p-5 mt-3">
+        <p className="text-3xl font-bold text-accent-feed tabular-nums">
+          {label}
+        </p>
+        {by && (
+          <p className="text-sm text-muted mt-2">
+            {t("startedByName", { name: by })}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+
+  const endFeedButtonClass =
+    "w-full bg-secondary hover:bg-secondary/90 text-white font-medium py-4 px-6 rounded-xl transition-colors";
+
+  const cancelTimerButton = (
+    <button
+      type="button"
+      onClick={() => void handleCancelFeedTimer()}
+      className="w-full min-h-11 text-sm font-semibold text-terracotta touch-manipulation"
+    >
+      {t("feedCancelTimer")}
+    </button>
+  );
+
   const liveSessionPanel = (
     <>
-      <div className="text-center py-4">
-        <div className="w-16 h-16 rounded-full bg-accent-feed-light/40 flex items-center justify-center mx-auto mb-3">
-          <IconFeed size={32} className="text-accent-feed" />
-        </div>
-        <p className="text-lg font-semibold text-foreground mb-1">
-          {t("babyFeeding")}
-        </p>
-        {liveTimer.status === "paused" && (
-          <p className="text-sm text-muted mb-3">{t("feedTimerPaused")}</p>
-        )}
-        <div className="bg-accent-feed-light/35 rounded-2xl p-5 mt-3">
-          <p className="text-3xl font-bold text-accent-feed tabular-nums">
-            {liveElapsedLabel}
-          </p>
-        </div>
-      </div>
+      {feedTimerCard(liveElapsedLabel, liveTimer.status === "paused")}
 
       <div className="flex gap-2">
         {liveTimer.status === "running" ? (
@@ -665,20 +769,35 @@ export function FeedModal({
       <button
         type="button"
         onClick={handleEndLiveFeed}
-        className="w-full bg-secondary hover:bg-secondary/90 text-white font-medium py-4 px-6 rounded-xl transition-colors"
+        className={endFeedButtonClass}
       >
         {t("endFeedNowButton")}
       </button>
-
-      <button
-        type="button"
-        onClick={() => void handleCancelFeedTimer()}
-        className="w-full min-h-11 text-sm font-semibold text-terracotta touch-manipulation"
-      >
-        {t("feedCancelTimer")}
-      </button>
+      {cancelTimerButton}
     </>
   );
+
+  // Same idea as the sleep sheet: whoever opens it can end the running timer.
+  const sharedMs = sharedElapsedMs(liveNow);
+  const sharedSessionPanel = activeFeedSession ? (
+    <>
+      {feedTimerCard(
+        sharedMs >= 60_000
+          ? formatLiveFeedElapsed(sharedMs)
+          : formatElapsed(sharedMs),
+        activeFeedSession.status === "paused",
+        activeFeedSession.caregiverName
+      )}
+      <button
+        type="button"
+        onClick={handleEndSharedFeed}
+        className={endFeedButtonClass}
+      >
+        {t("endFeedNowButton")}
+      </button>
+      {cancelTimerButton}
+    </>
+  ) : null;
 
   return (
     <BottomSheet
@@ -718,37 +837,25 @@ export function FeedModal({
               </button>
             </div>
 
-            {activeFeedSession &&
-              activeFeedSession.caregiverName !== selectedCaregiver && (
-                <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-[#faf6f2] px-3 py-2">
-                  <p className="text-sm text-foreground leading-snug min-w-0">
-                    {t("feedCancelTimerOther", {
-                      name: activeFeedSession.caregiverName,
-                    })}
+            {activeFeedSession && feedMode === "live" ? (
+              sharedSessionPanel
+            ) : (
+              <>
+                <div className="text-center py-2">
+                  <p className="text-sm text-muted leading-snug">
+                    {t("feedLiveHint")}
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => void handleCancelFeedTimer()}
-                    className="min-h-11 px-2 text-sm font-semibold text-terracotta touch-manipulation shrink-0"
-                  >
-                    {t("feedCancelTimer")}
-                  </button>
                 </div>
-              )}
 
-            <div className="text-center py-2">
-              <p className="text-sm text-muted leading-snug">
-                {t("feedLiveHint")}
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => void handleStartLiveFeed()}
-              className="w-full bg-accent-feed hover:bg-accent-feed/90 text-white font-medium py-4 px-6 rounded-xl transition-colors"
-            >
-              {t("startFeedTimer")}
-            </button>
+                <button
+                  type="button"
+                  onClick={() => void handleStartLiveFeed()}
+                  className="w-full bg-accent-feed hover:bg-accent-feed/90 text-white font-medium py-4 px-6 rounded-xl transition-colors"
+                >
+                  {t("startFeedTimer")}
+                </button>
+              </>
+            )}
           </div>
         )}
 
@@ -766,6 +873,14 @@ export function FeedModal({
               >
                 ← {t("feedModeLive")}
               </button>
+            )}
+
+            {joinedTimer && (
+              <p className="text-sm text-muted leading-snug">
+                {t("feedSharedTimerSaveHint", {
+                  name: joinedTimer.caregiverName,
+                })}
+              </p>
             )}
 
             {typePicker}
