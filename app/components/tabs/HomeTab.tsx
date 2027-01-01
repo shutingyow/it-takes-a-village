@@ -10,6 +10,8 @@ import {
 import { HomeCategoryDetail } from "../HomeCategoryDetail";
 import { DueSoonCard } from "../DueSoonCard";
 import { GetAppBanner } from "../GetAppBanner";
+import { AwayRecapCard } from "../AwayRecapCard";
+import type { AwayWindow } from "@/app/lib/awayRecap";
 import { Doc, Id } from "@/convex/_generated/dataModel";
 import { useLanguage } from "@/app/lib/i18n/LanguageProvider";
 import type { KindVisibility } from "@/app/lib/loggedKinds";
@@ -24,6 +26,9 @@ interface HomeTabProps {
   lastFeed?: Doc<"feedEntries"> | null;
   lastDiaper?: Doc<"diaperEntries"> | null;
   kindVisibility: KindVisibility;
+  /** Gap to recap after being away; null once dismissed or when not away. */
+  awayWindow?: AwayWindow | null;
+  onDismissAway: () => void;
   onViewAllHistory?: () => void;
   onOpenMilestones?: () => void;
   onOpenSettings?: () => void;
@@ -38,6 +43,8 @@ export function HomeTab({
   photoStorageId,
   timezone,
   kindVisibility,
+  awayWindow,
+  onDismissAway,
   onQuickLog,
 }: HomeTabProps) {
   const { t } = useLanguage();
@@ -96,6 +103,15 @@ export function HomeTab({
       <div className="px-4 pt-2">
         <GetAppBanner compact />
       </div>
+
+      {awayWindow && (
+        <AwayRecapCard
+          secretLink={secretLink}
+          selectedCaregiver={selectedCaregiver}
+          awayWindow={awayWindow}
+          onDismiss={onDismissAway}
+        />
+      )}
 
       <div className="flex-1 flex flex-col min-h-0">
         <HomeCategoryGrid

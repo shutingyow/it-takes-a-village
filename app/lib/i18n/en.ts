@@ -1087,6 +1087,17 @@ export const translations = {
   settingsLoggedKindsDesc: "Feed, diapers, sleep, pump",
   settingsLoggedKindsSaved: "Saved",
   settingsLoggedKindsError: "Couldn't save that. Try again.",
+
+  // "While you were away" recap on Home
+  recapTitle: "While you were away",
+  recapSince: "Since {time}",
+  recapSinceYesterday: "Since yesterday {time}",
+  recapLastDay: "Last 24 hours",
+  recapStillAsleep: "still asleep",
+  recapWokeNap: "Woke from nap · slept {time}",
+  recapWokeNight: "Woke up · slept {time}",
+  recapShowMore: "Show {count} more",
+  recapShowLess: "Show less",
 } as const;
 
 export type TranslationKey = keyof typeof translations;

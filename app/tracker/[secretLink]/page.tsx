@@ -52,6 +52,7 @@ import { useSyncActiveFeedSession } from "@/app/lib/useSyncActiveFeedSession";
 import { useAppShell } from "@/app/lib/appShell";
 import { resolveKindVisibility } from "@/app/lib/loggedKinds";
 import { useMarkAppReady } from "@/app/lib/appReady";
+import { useAwayRecap } from "@/app/lib/awayRecap";
 import { BootBlank } from "@/app/components/BootBlank";
 
 type LogType = "feed" | "diaper" | "pump" | "activity" | "nap" | "moment";
@@ -444,6 +445,12 @@ function TrackerPageInner({
   // Splash stays up (native) until this screen has real content to show.
   useMarkAppReady(!isBooting);
 
+  // Tracked here, not in HomeTab, so time spent on other tabs counts as looking.
+  const { awayWindow, dismiss: dismissAway } = useAwayRecap(
+    secretLink,
+    !isBooting && tracker && !needsPick ? lockedCaregiver : null
+  );
+
   const kindVisibility = resolveKindVisibility(
     tracker?.loggedKinds,
     tracker?.pumpSchedule?.enabled
@@ -591,6 +598,8 @@ function TrackerPageInner({
             lastFeed={lastFeed}
             lastDiaper={lastDiaper}
             kindVisibility={kindVisibility}
+            awayWindow={awayWindow}
+            onDismissAway={dismissAway}
             onViewAllHistory={handleViewAllHistory}
             onOpenMilestones={handleOpenMilestones}
             onOpenSettings={handleOpenSettings}

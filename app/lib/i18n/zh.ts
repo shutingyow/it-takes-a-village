@@ -1034,4 +1034,15 @@ export const zh: Translations = {
   settingsLoggedKindsDesc: "喂奶、尿布、睡眠、吸奶",
   settingsLoggedKindsSaved: "已保存",
   settingsLoggedKindsError: "没能保存，请再试一次。",
+
+  // "While you were away" recap on Home
+  recapTitle: "你不在的时候",
+  recapSince: "{time} 之后",
+  recapSinceYesterday: "昨天 {time} 之后",
+  recapLastDay: "过去 24 小时",
+  recapStillAsleep: "还在睡",
+  recapWokeNap: "小睡醒了 · 睡了 {time}",
+  recapWokeNight: "睡醒了 · 睡了 {time}",
+  recapShowMore: "还有 {count} 条",
+  recapShowLess: "收起",
 };
