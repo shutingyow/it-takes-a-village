@@ -46,6 +46,31 @@ function FoodDrawing({ name }: { name: FoodDrawingName }) {
           <path d="M20.5 8L12 12v8l8.5-4z" fill="#e4d8ae" stroke="#b9ab80" strokeWidth="0.9" strokeLinejoin="round" />
         </>
       )}
+      {name === "salmon" && (
+        <>
+          <path d="M2.5 14.5C4 8.5 10 5.5 16 6.5c3.5.6 5.5 2.5 5.5 5 0 4-5 7-11 7-4.5 0-8.5-1.5-8-4z" fill="#f28a6b" stroke="#c9573f" strokeWidth="0.9" strokeLinejoin="round" />
+          <path d="M7 9.5c1.8 2 2.4 5 1.6 8M12 7.3c2 2.4 2.6 6.4 1.4 10.8M16.8 7.2c1.6 2 2 5 1 8.2" fill="none" stroke="#fde0d3" strokeWidth="1.2" strokeLinecap="round" />
+        </>
+      )}
+      {name === "cod" && (
+        <>
+          <path d="M2.5 9C7 5.5 15 7 21.5 13c-3 4.5-10 6.5-17 4.5-2-2-3-5.5-2-8.5z" fill="#fbfaf5" stroke="#8fa3ad" strokeWidth="0.9" strokeLinejoin="round" />
+          <path d="M4.5 17.5c7 2 14 0 17-4.5-.5 5-5 8-10 7.5-3-.3-5.5-1.2-7-3z" fill="#8fa3ad" />
+          <path d="M7 8.5l3 3.8-2.5 4.2M11.5 8.8l3 3.6-2.5 4.4M15.5 10.5l2 2.4-1.8 3" fill="none" stroke="#b9c6cc" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      )}
+      {name === "kale" && (
+        <>
+          <path d="M12 2.5c1.8-.3 2.9.8 3 2.2 1.9-.3 3.3 1.1 2.8 2.9 1.9.4 2.5 2.3 1.3 3.6 1.4 1.2 1 3.3-.8 3.8.4 1.9-1.3 3.3-3 2.7-.5 1.2-1.9 1.7-3.3 1-1.4.7-2.8.2-3.3-1-1.7.6-3.4-.8-3-2.7-1.8-.5-2.2-2.6-.8-3.8-1.2-1.3-.6-3.2 1.3-3.6-.5-1.8.9-3.2 2.8-2.9.1-1.4 1.2-2.5 3-2.2z" fill="#3d7a5c" />
+          <path d="M12 22V6M12 11L8.5 8.5M12 13l3.8-3M12 16l-3.5-2.5M12 17l3-2" fill="none" stroke="#b7d6a8" strokeWidth="1.1" strokeLinecap="round" />
+        </>
+      )}
+      {name === "spinach" && (
+        <>
+          <path d="M12 2c4.5 2.5 7 6 7 9.8 0 4-3 6.7-7 6.7s-7-2.7-7-6.7C5 8 7.5 4.5 12 2z" fill="#5c9a35" />
+          <path d="M12 22V6M12 11L8.8 8.8M12 13.5l3.5-2.5" fill="none" stroke="#c9e5a5" strokeWidth="1.1" strokeLinecap="round" />
+        </>
+      )}
     </svg>
   );
 }
